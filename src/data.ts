@@ -93,7 +93,7 @@ export const CV_FILES = {
 export const LINKS = {
   github: 'https://github.com/Naiitder',
   linkedin: 'https://www.linkedin.com/in/raul-junquera-abellan/',
-  email: 'raul.junquera.abellan@cieep.com',
+  email: 'naiitder.dev@gmail.com',
   itch: 'https://naitder.itch.io/',
   vimeo: 'https://vimeo.com/',
 } as const
@@ -186,6 +186,22 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '03',
+          title: 'Aszen',
+          desc: 'Aplicacion de trackeo Fitness hecha con flutter.',
+          longDesc:
+              'Aplicacion de trackeo Fitness hecha con flutter.',
+          features: [
+            'Real-time 3D furniture configuration',
+            'User-driven design and customization',
+            'Embeddable into your online store',
+            'Integration with third-party software for factory orders',
+          ],
+          tech: ['Flutter'],
+          links: {
+          },
+        },
+        {
+          n: '04',
           title: 'Presupestador con IA',
           desc: 'Presupuestador con IA, hecho con flutter.',
           longDesc:
@@ -378,6 +394,22 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '03',
+          title: 'Aszen',
+          desc: 'Fitness tracking app made with flutter.',
+          longDesc:
+              'Fitness tracking app made with flutter.',
+          features: [
+            'Real-time 3D furniture configuration',
+            'User-driven design and customization',
+            'Embeddable into your online store',
+            'Integration with third-party software for factory orders',
+          ],
+          tech: ['Flutter'],
+          links: {
+          },
+        },
+        {
+          n: '04',
           title: 'Budgeter with AI',
           desc: 'Budgeter with AI, made with flutter.',
           longDesc:

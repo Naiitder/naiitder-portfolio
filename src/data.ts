@@ -1,5 +1,25 @@
 export type Lang = 'es' | 'en'
 
+export type ProjectCategory = 'web' | 'mobile' | 'game'
+
+export interface ProjectItem {
+  n: string
+  title: string
+  desc: string
+  tech: string[]
+  category?: ProjectCategory
+  cover?: string
+  gallery?: string[]
+  video?: string
+  longDesc?: string
+  features?: string[]
+  links?: {
+    demo?: string
+    code?: string
+    project?: string
+  }
+}
+
 export type TabId =
   | 'home'
   | 'about'
@@ -50,6 +70,12 @@ export interface Translation {
     featuresLabel: string
     galleryLabel: string
     videoLabel: string
+    filters: {
+      all: string
+      web: string
+      mobile: string
+      game: string
+    }
     items: ProjectItem[]
     games: {
       title: string
@@ -138,20 +164,27 @@ export const translations: Record<Lang, Translation> = {
     },
     projects: {
       eyebrow: 'Portfolio',
-      title: 'Proyectos destacados',
+      title: 'Misiones destacadas',
       subtitle:
-        'Una selección de aplicaciones que he construido. Pulsa una tarjeta para ver más detalles.',
+          'Una selección de proyectos que he desarrollado. Explora cada misión para conocer sus detalles.',
       demo: 'Ver demo',
       code: 'Ver código',
       project: 'Ir al proyecto',
-      detailsCta: 'Ver detalles',
-      aboutLabel: 'Sobre el proyecto',
+      detailsCta: 'Abrir misión',
+      aboutLabel: 'Descripción de la misión',
       featuresLabel: 'Características',
       galleryLabel: 'Galería',
       videoLabel: 'Vídeo',
+      filters: {
+        all: 'Todas',
+        web: 'Web',
+        mobile: 'Móvil',
+        game: 'Videojuegos',
+      },
       items: [
         {
           n: '01',
+          category: 'web',
           title: 'Carpentry project',
           desc: 'Configurador de muebles 3D en tiempo real, que permite al usuario diseñar y modificar sus propios muebles, además de permitir la integración de la aplicación en tu tienda online y la conexión con software de terceros para enviar el mueble a fábrica.',
           longDesc:
@@ -170,6 +203,7 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '02',
+          category: 'game',
           title: 'Motor gráfico',
           desc: 'Motor gráfico 3D hecho por mi con C++',
           longDesc:
@@ -186,6 +220,7 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '03',
+          category: 'mobile',
           title: 'Aszen',
           desc: 'Aplicacion de trackeo Fitness hecha con flutter.',
           longDesc:
@@ -202,6 +237,7 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '04',
+          category: 'mobile',
           title: 'Presupestador con IA',
           desc: 'Presupuestador con IA, hecho con flutter.',
           longDesc:
@@ -226,6 +262,7 @@ export const translations: Record<Lang, Translation> = {
         items: [
           {
             n: 'G1',
+            category: 'game',
             title: 'Michi-Mechanika',
             desc: 'Michi-Mechanika es un videojuego realizado en Unity basado en puzzles y basado en turnos, en una perspectiva 3D isometrica.',
             tech: ['Unity', 'C#'],
@@ -236,6 +273,7 @@ export const translations: Record<Lang, Translation> = {
           },
           {
             n: 'G2',
+            category: 'game',
             title: 'Siege Of Shadows',
             desc: 'Siege of shadows es un videojuego hecho con Unity basado en el famoso titulo Vampire Survivors, con una perspectiva 2D.',
             tech: ['Unity', 'C#'],
@@ -347,19 +385,27 @@ export const translations: Record<Lang, Translation> = {
     },
     projects: {
       eyebrow: 'Portfolio',
-      title: 'Featured projects',
-      subtitle: 'A selection of apps I have built. Tap a card to see more details.',
+      title: 'Featured missions',
+      subtitle:
+          'A selection of projects I have developed. Explore each mission to see its details.',
       demo: 'View demo',
       code: 'View code',
       project: 'Go to project',
-      detailsCta: 'View details',
-      aboutLabel: 'About the project',
+      detailsCta: 'Open mission',
+      aboutLabel: 'Mission briefing',
       featuresLabel: 'Features',
       galleryLabel: 'Gallery',
       videoLabel: 'Video',
+      filters: {
+        all: 'All',
+        web: 'Web',
+        mobile: 'Mobile',
+        game: 'Videogames',
+      },
       items: [
         {
           n: '01',
+          category: 'web',
           title: 'Carpentry project',
           desc: 'Real-time 3D furniture configurator that lets users design and customize their own furniture, supports embedding the app into your online store, and connects with third-party software to send the furniture to the factory.',
           longDesc:
@@ -378,6 +424,7 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '02',
+          category: 'game',
           title: 'Game engine',
           desc: '3D Game engine made by myself with C++.',
           longDesc:
@@ -394,6 +441,7 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '03',
+          category: 'mobile',
           title: 'Aszen',
           desc: 'Fitness tracking app made with flutter.',
           longDesc:
@@ -410,6 +458,7 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           n: '04',
+          category: 'mobile',
           title: 'Budgeter with AI',
           desc: 'Budgeter with AI, made with flutter.',
           longDesc:
@@ -433,6 +482,7 @@ export const translations: Record<Lang, Translation> = {
         items: [
           {
             n: 'G1',
+            category: 'game',
             title: 'Michi-Mechanika',
             desc: 'Michi-Mechanika its a videogame developed with Unity centered in puzzles and turn based, with a 3D isometric view.',
             tech: ['Unity', 'C#'],
@@ -443,6 +493,7 @@ export const translations: Record<Lang, Translation> = {
           },
           {
             n: 'G2',
+            category: 'game',
             title: 'Siege Of Shadows',
             desc: 'Siege of shadows its a videogame made with Unity based in the popular game Vampire Survivors, with a 2D perspective.',
             tech: ['Unity', 'C#'],

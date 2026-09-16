@@ -1,13 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type CSSProperties,
+    type MouseEvent as ReactMouseEvent,
+} from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  translations,
-  LINKS,
-  ASSETS,
-  CV_FILES,
-  type Lang,
-  type TabId,
-  type ProjectItem,
+    translations,
+    LINKS,
+    ASSETS,
+    CV_FILES,
+    type Lang,
+    type TabId,
+    type ProjectItem,
+    type ProjectCategory,
 } from './data'
 import './App.css'
 
@@ -92,30 +100,61 @@ const VideoIcon = ({ size = 17 }: { size?: number }) => (
   </svg>
 )
 
-function ProjectCard({ p, onOpen, cta }: { p: ProjectItem; onOpen: () => void; cta: string }) {
-  return (
-    <button type="button" className="card card-clickable" onClick={onOpen}>
-      <div className="card-cover">
-        {p.cover ? <img src={p.cover} alt={p.title} /> : <div className="card-cover-empty" />}
-        <span className="card-badge">{p.n}</span>
-      </div>
-      <div className="card-body">
-        <h3 className="card-title">{p.title}</h3>
-        <p className="card-desc">{p.desc}</p>
-        <div className="tech-row">
-          {p.tech.map((tech) => (
-            <span className="tech" key={tech}>
-              {tech}
+function ProjectCard({
+                         p,
+                         onOpen,
+                         cta,
+                         categoryLabel,
+                     }: {
+    p: ProjectItem
+    onOpen: () => void
+    cta: string
+    categoryLabel: string
+}) {
+    return (
+        <article className="project-card">
+            <button type="button" className="project-card-hit" onClick={onOpen}>
+                <div className={`project-cover ${!p.cover ? 'project-cover-empty' : ''}`}>
+                    {p.cover ? (
+                        <img src={p.cover} alt={p.title} loading="lazy" />
+                    ) : (
+                        <div className="project-placeholder">
+                            <span className="placeholder-symbol">✦</span>
+                            <span>NO PREVIEW</span>
+                        </div>
+                    )}
+
+                    <span className="project-number">{p.n}</span>
+                    <span className="project-type">{categoryLabel}</span>
+                </div>
+
+                <div className="project-content">
+                    <div className="project-title-row">
+                        <h3 className="project-title">{p.title}</h3>
+                        <span className="project-status">
+              <span />
+              ONLINE
             </span>
-          ))}
-        </div>
-        <span className="card-cta">
-          {cta}
-          <span className="card-cta-arrow">→</span>
-        </span>
-      </div>
-    </button>
-  )
+                    </div>
+
+                    <p className="project-desc">{p.desc}</p>
+
+                    <div className="tech-row">
+                        {p.tech.map((tech) => (
+                            <span className="tech" key={tech}>
+                {tech}
+              </span>
+                        ))}
+                    </div>
+
+                    <span className="project-cta">
+            {cta}
+                        <ArrowIcon />
+          </span>
+                </div>
+            </button>
+        </article>
+    )
 }
 
 const BriefcaseIcon = () => (
@@ -176,407 +215,852 @@ function CvDownload({ t }: { t: (typeof translations)[Lang] }) {
   )
 }
 
+type ProjectFilter = 'all' | 'web' | 'mobile' | 'game'
+
+const getProjectCategory = (project: ProjectItem): ProjectCategory => {
+    if (project.category) return project.category
+
+    if (project.n.startsWith('G')) return 'game'
+    if (project.tech.includes('Flutter')) return 'mobile'
+
+    return 'web'
+}
+
 function App({ lang }: { lang: Lang }) {
-  const [tab, setTab] = useState<TabId>('home')
-  const [op, setOp] = useState<ProjectItem | null>(null)
-  const navigate = useNavigate()
+    const [tab, setTab] = useState<TabId>('home')
+    const [filter, setFilter] = useState<ProjectFilter>('all')
+    const [openedProject, setOpenedProject] = useState<ProjectItem | null>(null)
+    const [menuOpen, setMenuOpen] = useState(false)
 
-  const t = translations[lang]
-  const isES = lang === 'es'
-  const year = new Date().getFullYear()
-  const toggleLang = () => navigate(isES ? '/en' : '/es')
+    const modalCloseRef = useRef<HTMLButtonElement>(null)
+    const navigate = useNavigate()
 
-  useEffect(() => {
-    if (op == null) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOp(null)
+    const t = translations[lang]
+    const isES = lang === 'es'
+    const year = new Date().getFullYear()
+
+    const allProjects = useMemo(
+        () => [...t.projects.items, ...t.projects.games.items],
+        [t.projects.items, t.projects.games.items],
+    )
+
+    const filteredProjects = useMemo(() => {
+        if (filter === 'all') return allProjects
+
+        return allProjects.filter(
+            (project) => getProjectCategory(project) === filter,
+        )
+    }, [allProjects, filter])
+
+    const currentTabIndex = t.tabs.findIndex((item) => item.id === tab)
+    const progress = Math.round(
+        ((currentTabIndex + 1) / t.tabs.length) * 100,
+    )
+
+    const particles = useMemo(
+        () =>
+            Array.from({ length: 26 }, (_, index) => ({
+                x: (index * 37) % 100,
+                y: (index * 61) % 100,
+                size: 1 + (index % 3),
+                delay: (index % 8) * 0.7,
+            })),
+        [],
+    )
+
+    const toggleLang = () => {
+        navigate(isES ? '/en' : '/es')
     }
-    document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+
+    const changeTab = (nextTab: TabId) => {
+        setTab(nextTab)
+        setMenuOpen(false)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-  }, [op])
 
-  return (
-    <div className="app">
-      <div className="bg" aria-hidden="true">
-        <div className="blob blob-1" />
-        <div className="blob blob-2" />
-        <div className="blob blob-3" />
-      </div>
+    const updatePointer = (event: ReactMouseEvent<HTMLDivElement>) => {
+        const rect = event.currentTarget.getBoundingClientRect()
 
-      <nav className="nav">
-        <div className="nav-brand">
-          <div className="nav-logo">RJ</div>
-          <span className="nav-name">Raúl Junquera</span>
-        </div>
+        event.currentTarget.style.setProperty(
+            '--pointer-x',
+            `${event.clientX - rect.left}px`,
+        )
 
-        <div className="nav-tabs">
-          {t.tabs.map((tb) => (
-            <button
-              key={tb.id}
-              className={tb.id === tab ? 'tab active' : 'tab'}
-              onClick={() => setTab(tb.id)}
-            >
-              {tb.label}
-            </button>
-          ))}
-        </div>
+        event.currentTarget.style.setProperty(
+            '--pointer-y',
+            `${event.clientY - rect.top}px`,
+        )
+    }
 
-        <button className="lang-btn" onClick={toggleLang}>
-          <GlobeIcon />
-          {isES ? 'EN' : 'ES'}
-        </button>
-      </nav>
+    useEffect(() => {
+        if (!openedProject) return
 
-      <main>
-        {tab === 'home' && (
-          <section className="section section-home">
-            <div className="hero-grid">
-              <div>
-                <div className="badge">
-                  <span className="dot" />
-                  {t.hero.available}
+        modalCloseRef.current?.focus()
+        document.body.style.overflow = 'hidden'
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setOpenedProject(null)
+            }
+        }
+
+        document.addEventListener('keydown', onKeyDown)
+
+        return () => {
+            document.removeEventListener('keydown', onKeyDown)
+            document.body.style.overflow = ''
+        }
+    }, [openedProject])
+
+    useEffect(() => {
+        const onKeyboardNavigation = (event: KeyboardEvent) => {
+            if (openedProject) return
+
+            const number = Number(event.key)
+
+            if (number >= 1 && number <= t.tabs.length) {
+                const selectedTab = t.tabs[number - 1]
+
+                if (selectedTab) {
+                    changeTab(selectedTab.id)
+                }
+            }
+        }
+
+        document.addEventListener('keydown', onKeyboardNavigation)
+
+        return () => {
+            document.removeEventListener('keydown', onKeyboardNavigation)
+        }
+    }, [openedProject, t.tabs])
+
+    return (
+        <div className="app" onMouseMove={updatePointer}>
+            <div className="bg" aria-hidden="true">
+                <div className="grid-floor" />
+                <div className="scanlines" />
+
+                <div className="blob blob-1" />
+                <div className="blob blob-2" />
+                <div className="blob blob-3" />
+
+                {particles.map((particle, index) => (
+                    <span
+                        key={index}
+                        className="particle"
+                        style={
+                            {
+                                left: `${particle.x}%`,
+                                top: `${particle.y}%`,
+                                width: `${particle.size}px`,
+                                height: `${particle.size}px`,
+                                animationDelay: `${particle.delay}s`,
+                            } as CSSProperties
+                        }
+                    />
+                ))}
+            </div>
+
+            <header className="nav">
+                <button
+                    type="button"
+                    className="nav-brand"
+                    onClick={() => changeTab('home')}
+                >
+                    <span className="nav-logo">RJ</span>
+
+                    <span className="nav-brand-copy">
+            <strong>RAÚL JUNQUERA</strong>
+            <small>GAME DEV // FULL STACK</small>
+          </span>
+                </button>
+
+                <div className="nav-status">
+                    <span className="online-dot" />
+                    <span>ONLINE</span>
+                    <b>LVL. 02</b>
                 </div>
-                <div className="hero-greeting">{t.hero.greeting}</div>
-                <h1 className="hero-name">{t.hero.name}</h1>
-                <div className="hero-role">{t.hero.role}</div>
-                <p className="hero-tagline">{t.hero.tagline}</p>
-                <div className="hero-cta">
-                  <button className="btn btn-primary" onClick={() => setTab('projects')}>
-                    {t.hero.ctaProjects} <span className="btn-arrow">→</span>
-                  </button>
-                  <CvDownload t={t} />
-                </div>
-                <div className="hero-socials">
-                  <a href={LINKS.github} aria-label="GitHub" className="social">
-                    <GitHubIcon />
-                  </a>
-                  <a href={LINKS.linkedin} aria-label="LinkedIn" className="social">
-                    <LinkedInIcon />
-                  </a>
-                  <a href={`mailto:${LINKS.email}`} aria-label="Email" className="social">
-                    <MailIcon />
-                  </a>
-                </div>
-              </div>
 
-              <div className="avatar-wrap">
-                <div className="avatar">
-                  <div className="avatar-ring" />
-                  <div className="avatar-frame">
-                    <div className="avatar-photo">
-                      <img
-                        src={ASSETS.photo}
-                      />
-                    </div>
-                  </div>
-                  <div className="avatar-chip avatar-chip-1">
+                <button
+                    type="button"
+                    className="menu-toggle"
+                    aria-label={isES ? 'Abrir menú' : 'Open menu'}
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen((value) => !value)}
+                >
                     <span />
-                    React
-                  </div>
-                  <div className="avatar-chip avatar-chip-2">
                     <span />
-                    Flutter
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {tab === 'about' && (
-          <section className="section section-about">
-            <div className="eyebrow">
-              <span />
-              {t.about.eyebrow}
-            </div>
-            <h2 className="h-section">{t.about.title}</h2>
-            <div className="about-paras">
-              {t.about.paragraphs.map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
-            </div>
-            <div className="stats">
-              {t.about.stats.map((stat, i) => (
-                <div className="stat" key={i}>
-                  <div className="stat-num">{stat.num}</div>
-                  <div className="stat-label">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {tab === 'projects' && (
-          <section className="section section-projects">
-            <div className="eyebrow">
-              <span />
-              {t.projects.eyebrow}
-            </div>
-            <h2 className="h-section">{t.projects.title}</h2>
-            <p className="lead">{t.projects.subtitle}</p>
-            <div className="cards">
-              {t.projects.items.map((p) => (
-                <ProjectCard
-                  key={p.n}
-                  p={p}
-                  cta={t.projects.detailsCta}
-                  onOpen={() => setOp(p)}
-                />
-              ))}
-            </div>
-
-            <div className="games-card">
-              <div className="games-card-main">
-                <span className="games-icon">
-                  <GamepadIcon size={26} />
-                </span>
-                <div className="games-text">
-                  <h3 className="games-title">{t.projects.games.title}</h3>
-                  <p className="games-subtitle">{t.projects.games.subtitle}</p>
-                </div>
-              </div>
-              <div className="games-links">
-                <a href={LINKS.itch} target="_blank" rel="noreferrer" className="btn btn-ghost">
-                  <GamepadIcon />
-                  {t.projects.games.itchLabel}
-                </a>
-                <a href={LINKS.vimeo} target="_blank" rel="noreferrer" className="btn btn-ghost">
-                  <VideoIcon />
-                  {t.projects.games.portfolioLabel}
-                </a>
-              </div>
-            </div>
-
-            <div className="cards games-grid">
-              {t.projects.games.items.map((p) => (
-                <ProjectCard
-                  key={p.n}
-                  p={p}
-                  cta={t.projects.detailsCta}
-                  onOpen={() => setOp(p)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {tab === 'skills' && (
-          <section className="section section-skills">
-            <div className="eyebrow">
-              <span />
-              {t.skills.eyebrow}
-            </div>
-            <h2 className="h-section">{t.skills.title}</h2>
-            <p className="lead">{t.skills.subtitle}</p>
-            <div className="skill-groups">
-              {t.skills.groups.map((g) => (
-                <div className="skill-group" key={g.title}>
-                  <div className="skill-group-head">
                     <span />
-                    <h3>{g.title}</h3>
-                  </div>
-                  <div className="chips">
-                    {g.items.map((s) => (
-                      <span className="chip" key={s}>
-                        {s}
-                      </span>
+                </button>
+
+                <div className={`nav-tabs ${menuOpen ? 'open' : ''}`}>
+                    {t.tabs.map((item, index) => (
+                        <button
+                            type="button"
+                            key={item.id}
+                            className={item.id === tab ? 'tab active' : 'tab'}
+                            onClick={() => changeTab(item.id)}
+                        >
+                            <span className="tab-number">0{index + 1}</span>
+                            {item.label}
+                        </button>
                     ))}
-                  </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
 
-        {tab === 'experience' && (
-          <section className="section section-experience">
-            <div className="eyebrow">
-              <span />
-              {t.experience.eyebrow}
-            </div>
-            <h2 className="h-section">{t.experience.title}</h2>
+                <button type="button" className="lang-btn" onClick={toggleLang}>
+                    <GlobeIcon />
+                    {isES ? 'EN' : 'ES'}
+                </button>
+            </header>
 
-            <div className="xp-group-head">
-              <span className="xp-icon xp-icon-work">
-                <BriefcaseIcon />
-              </span>
-              <h3>{t.experience.workLabel}</h3>
-            </div>
-            <div className="timeline">
-              {t.experience.work.map((ex, i) => (
-                <div className="tl-item" key={i}>
-                  <div className="tl-dot" />
-                  <div className="tl-year">{ex.year}</div>
-                  <div className="tl-role">{ex.role}</div>
-                  <div className="tl-company">{ex.company}</div>
-                  <div className="tl-desc">{ex.desc}</div>
-                </div>
-              ))}
+            <div className="progress-line" aria-hidden="true">
+                <span style={{ width: `${progress}%` }} />
             </div>
 
-            <div className="xp-group-head xp-group-head-edu">
-              <span className="xp-icon xp-icon-edu">
-                <GradCapIcon />
-              </span>
-              <h3>{t.experience.eduLabel}</h3>
-            </div>
-            <div className="timeline timeline-edu">
-              {t.experience.education.map((ed, i) => (
-                <div className="tl-item" key={i}>
-                  <div className="tl-dot tl-dot-edu" />
-                  <div className="tl-year tl-year-edu">{ed.year}</div>
-                  <div className="tl-role">{ed.role}</div>
-                  <div className="tl-company">{ed.company}</div>
-                  <div className="tl-desc">{ed.desc}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+            <main>
+                {tab === 'home' && (
+                    <section className="section home-section">
+                        <div className="home-layout">
+                            <div className="hero-copy">
+                                <div className="hero-kicker">
+                                    <span className="kicker-mark">▶</span>
+                                    PLAYER 01 / PORTFOLIO.EXE
+                                </div>
 
-        {tab === 'contact' && (
-          <section className="section section-contact">
-            <div className="eyebrow">
-              <span />
-              {t.contact.eyebrow}
-            </div>
-            <h2 className="h-contact">{t.contact.title}</h2>
-            <p className="contact-lead">{t.contact.lead}</p>
-            <div className="contact-actions">
-              <a href={`mailto:${LINKS.email}`} className="btn btn-primary btn-primary-lg">
-                <MailIcon size={19} />
-                {t.contact.emailLabel}
-              </a>
-              <CvDownload t={t} />
-            </div>
-            <div className="contact-connect">{t.contact.connect}</div>
-            <div className="contact-socials">
-              <a href={LINKS.github} aria-label="GitHub" className="social social-lg">
-                <GitHubIcon size={22} />
-              </a>
-              <a href={LINKS.linkedin} aria-label="LinkedIn" className="social social-lg">
-                <LinkedInIcon size={22} />
-              </a>
-              <a href={`mailto:${LINKS.email}`} aria-label="Email" className="social social-lg">
-                <MailIcon size={22} />
-              </a>
-            </div>
-          </section>
-        )}
-      </main>
+                                <div className="hero-greeting">{t.hero.greeting}</div>
 
-      {op && (
-        <div className="modal-overlay" onClick={() => setOp(null)}>
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={op.title}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="modal-close"
-              aria-label={isES ? 'Cerrar' : 'Close'}
-              onClick={() => setOp(null)}
-            >
-              <CloseIcon />
-            </button>
+                                <h1 className="hero-name">
+                                    <span>{t.hero.name.split(' ')[0]}</span>
+                                    <em>{t.hero.name.split(' ').slice(1).join(' ')}</em>
+                                </h1>
 
-            <div className="modal-cover">
-              {op.cover ? <img src={op.cover} alt={op.title} /> : <div className="card-cover-empty" />}
-            </div>
+                                <div className="hero-role">
+                                    <span />
+                                    {t.hero.role}
+                                </div>
 
-            <div className="modal-body">
-              <div>
-                <div className="modal-n">{op.n}</div>
-                <h2 className="modal-title">{op.title}</h2>
-                <div className="tech-row modal-tech">
-                  {op.tech.map((tech) => (
-                    <span className="tech" key={tech}>
-                      {tech}
+                                <p className="hero-tagline">{t.hero.tagline}</p>
+
+                                <div className="hero-actions">
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary"
+                                        onClick={() => changeTab('projects')}
+                                    >
+                                        {t.hero.ctaProjects}
+                                        <ArrowIcon />
+                                    </button>
+
+                                    <CvDownload t={t} />
+                                </div>
+
+                                <div className="hero-info-grid">
+                                    <div>
+                                        <small>CLASS</small>
+                                        <strong>FULL STACK DEV</strong>
+                                    </div>
+
+                                    <div>
+                                        <small>MAIN ENGINE</small>
+                                        <strong>REACT // UNITY</strong>
+                                    </div>
+
+                                    <div>
+                                        <small>STATUS</small>
+                                        <strong className="highlight-text">AVAILABLE</strong>
+                                    </div>
+                                </div>
+
+                                <div className="hero-socials">
+                                    <a
+                                        href={LINKS.github}
+                                        aria-label="GitHub"
+                                        className="social"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        <GitHubIcon />
+                                    </a>
+
+                                    <a
+                                        href={LINKS.linkedin}
+                                        aria-label="LinkedIn"
+                                        className="social"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        <LinkedInIcon />
+                                    </a>
+
+                                    <a
+                                        href={`mailto:${LINKS.email}`}
+                                        aria-label="Email"
+                                        className="social"
+                                    >
+                                        <MailIcon />
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div className="hero-console">
+                                <div className="console-window">
+                                    <div className="console-topbar">
+                    <span>
+                      <i />
+                      <i />
+                      <i />
                     </span>
-                  ))}
-                </div>
-              </div>
 
-              <div>
-                <h3 className="modal-label">{t.projects.aboutLabel}</h3>
-                <p className="modal-about">{op.longDesc ?? op.desc}</p>
-              </div>
+                                        <b>PLAYER_STATUS.EXE</b>
+                                        <small>BUILD 2025</small>
+                                    </div>
 
-              {op.features && op.features.length > 0 && (
-                <div>
-                  <h3 className="modal-label">{t.projects.featuresLabel}</h3>
-                  <div className="modal-features">
-                    {op.features.map((f) => (
-                      <div className="modal-feature" key={f}>
-                        <span className="modal-feature-icon">
-                          <CheckIcon />
+                                    <div className="console-content">
+                                        <div className="console-label">PLAYER PROFILE</div>
+
+                                        <div className="console-avatar">
+                                            <div className="avatar-ring" />
+                                            <img src={ASSETS.photo} alt="Raúl Junquera" />
+
+                                            <span className="avatar-corner top-left" />
+                                            <span className="avatar-corner top-right" />
+                                            <span className="avatar-corner bottom-left" />
+                                            <span className="avatar-corner bottom-right" />
+                                        </div>
+
+                                        <div className="console-name">
+                                            <strong>RAÚL JUNQUERA</strong>
+                                            <span>DEVELOPER // CREATOR</span>
+                                        </div>
+
+                                        <div className="console-bars">
+                                            <div className="console-stat">
+                                                <span>CODE</span>
+                                                <div>
+                                                    <i style={{ width: '88%' }} />
+                                                </div>
+                                                <b>88</b>
+                                            </div>
+
+                                            <div className="console-stat">
+                                                <span>DESIGN</span>
+                                                <div>
+                                                    <i style={{ width: '76%' }} />
+                                                </div>
+                                                <b>76</b>
+                                            </div>
+
+                                            <div className="console-stat">
+                                                <span>GAME DEV</span>
+                                                <div>
+                                                    <i style={{ width: '82%' }} />
+                                                </div>
+                                                <b>82</b>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="floating-chip chip-react">
+                                    <span />
+                                    REACT
+                                </div>
+
+                                <div className="floating-chip chip-unity">
+                                    <span />
+                                    UNITY
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {tab === 'about' && (
+                    <section className="section">
+                        <div className="section-heading">
+                            <div className="eyebrow">
+                                <span />
+                                ABOUT // PLAYER DATA
+                            </div>
+
+                            <h2 className="h-section">{t.about.title}</h2>
+                        </div>
+
+                        <div className="about-layout">
+                            <div className="about-card">
+                                <div className="panel-label">MISSION_BRIEFING.TXT</div>
+
+                                <div className="about-paras">
+                                    {t.about.paragraphs.map((paragraph, index) => (
+                                        <p key={index}>{paragraph}</p>
+                                    ))}
+                                </div>
+
+                                <div className="about-terminal-line">
+                                    <span>›</span>
+                                    {isES
+                                        ? 'Construyendo experiencias digitales, una línea de código cada vez.'
+                                        : 'Building digital experiences, one line of code at a time.'}
+                                </div>
+                            </div>
+
+                            <div className="stats-grid">
+                                {t.about.stats.map((stat, index) => (
+                                    <div className="stat-card" key={index}>
+                                        <span className="stat-index">0{index + 1}</span>
+                                        <strong>{stat.num}</strong>
+                                        <small>{stat.label}</small>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {tab === 'projects' && (
+                    <section className="section projects-section">
+                        <div className="section-heading">
+                            <div className="eyebrow">
+                                <span />
+                                {t.projects.eyebrow} // SELECT MISSION
+                            </div>
+
+                            <h2 className="h-section">{t.projects.title}</h2>
+                            <p className="lead">{t.projects.subtitle}</p>
+                        </div>
+
+                        <div className="project-toolbar">
+                            <div className="project-filters" role="tablist">
+                                {(['all', 'web', 'mobile', 'game'] as ProjectFilter[]).map(
+                                    (item) => (
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={filter === item}
+                                            className={
+                                                filter === item ? 'filter-btn active' : 'filter-btn'
+                                            }
+                                            key={item}
+                                            onClick={() => setFilter(item)}
+                                        >
+                                            {t.projects.filters[item]}
+                                        </button>
+                                    ),
+                                )}
+                            </div>
+
+                            <span className="mission-count">
+                {String(filteredProjects.length).padStart(2, '0')}{' '}
+                                {isES ? 'MISIONES' : 'MISSIONS'}
+              </span>
+                        </div>
+
+                        <div className="mission-grid">
+                            {filteredProjects.map((project) => {
+                                const category = getProjectCategory(project)
+
+                                return (
+                                    <ProjectCard
+                                        key={project.n}
+                                        p={project}
+                                        cta={t.projects.detailsCta}
+                                        categoryLabel={t.projects.filters[category]}
+                                        onOpen={() => setOpenedProject(project)}
+                                    />
+                                )
+                            })}
+                        </div>
+
+                        {(filter === 'all' || filter === 'game') && (
+                            <div className="games-banner">
+                                <div className="games-banner-icon">
+                                    <GamepadIcon size={28} />
+                                </div>
+
+                                <div>
+                  <span className="panel-label">
+                    EXTRA CONTENT // GAME DEV
+                  </span>
+                                    <h3>{t.projects.games.title}</h3>
+                                    <p>{t.projects.games.subtitle}</p>
+                                </div>
+
+                                <div className="games-banner-actions">
+                                    <a
+                                        href={LINKS.itch}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="btn btn-ghost"
+                                    >
+                                        <GamepadIcon />
+                                        {t.projects.games.itchLabel}
+                                    </a>
+
+                                    <a
+                                        href={LINKS.vimeo}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="btn btn-ghost"
+                                    >
+                                        <VideoIcon />
+                                        {t.projects.games.portfolioLabel}
+                                    </a>
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {tab === 'skills' && (
+                    <section className="section">
+                        <div className="section-heading">
+                            <div className="eyebrow">
+                                <span />
+                                LOADOUT // TECHNOLOGIES
+                            </div>
+
+                            <h2 className="h-section">{t.skills.title}</h2>
+                            <p className="lead">{t.skills.subtitle}</p>
+                        </div>
+
+                        <div className="skill-grid">
+                            {t.skills.groups.map((group, index) => {
+                                const progressValue = Math.min(94, 56 + group.items.length * 5)
+
+                                return (
+                                    <article className="skill-card" key={group.title}>
+                                        <div className="skill-card-top">
+                      <span className="skill-index">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+
+                                            <span className="skill-level">
+                        {isES ? 'NIVEL' : 'LEVEL'} {index + 2}
+                      </span>
+                                        </div>
+
+                                        <h3>{group.title}</h3>
+
+                                        <div className="skill-progress">
+                                            <span style={{ width: `${progressValue}%` }} />
+                                        </div>
+
+                                        <div className="chips">
+                                            {group.items.map((item) => (
+                                                <span className="chip" key={item}>
+                          {item}
                         </span>
-                        <span>{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                                            ))}
+                                        </div>
+                                    </article>
+                                )
+                            })}
+                        </div>
+                    </section>
+                )}
 
-              {op.gallery && op.gallery.length > 0 && (
-                <div>
-                  <h3 className="modal-label">{t.projects.galleryLabel}</h3>
-                  <div className="modal-gallery">
-                    {op.gallery.map((g, gi) => (
-                      <div className="modal-shot" key={gi}>
-                        <img src={g} alt={`${op.title} ${gi + 1}`} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                {tab === 'experience' && (
+                    <section className="section">
+                        <div className="section-heading">
+                            <div className="eyebrow">
+                                <span />
+                                PLAYER JOURNEY // EXPERIENCE
+                            </div>
 
-              {op.video && (
-                <div>
-                  <h3 className="modal-label">{t.projects.videoLabel}</h3>
-                  <div className="modal-video">
-                    <video src={op.video} controls poster={op.cover} />
-                  </div>
-                </div>
-              )}
+                            <h2 className="h-section">{t.experience.title}</h2>
+                        </div>
 
-              {(op.links?.demo || op.links?.code || op.links?.project) && (
-                <div className="modal-actions">
-                  {op.links?.demo && (
-                    <a href={op.links.demo} target="_blank" rel="noreferrer" className="btn btn-primary">
-                      <ExternalIcon />
-                      {t.projects.demo}
-                    </a>
-                  )}
-                  {op.links?.code && (
-                    <a href={op.links.code} target="_blank" rel="noreferrer" className="btn btn-ghost">
-                      <CodeIcon />
-                      {t.projects.code}
-                    </a>
-                  )}
-                  {op.links?.project && (
-                    <a href={op.links.project} target="_blank" rel="noreferrer" className="btn btn-ghost">
-                      <ArrowIcon />
-                      {t.projects.project}
-                    </a>
-                  )}
+                        <div className="experience-block">
+                            <div className="experience-title">
+                <span className="experience-icon">
+                  <BriefcaseIcon />
+                </span>
+                                <h3>{t.experience.workLabel}</h3>
+                            </div>
+
+                            <div className="timeline">
+                                {t.experience.work.map((experience, index) => (
+                                    <article className="timeline-item" key={index}>
+                                        <div className="timeline-marker">
+                                            <span />
+                                        </div>
+
+                                        <div className="timeline-content">
+                      <span className="timeline-year">
+                        {experience.year}
+                      </span>
+                                            <h3>{experience.role}</h3>
+                                            <strong>{experience.company}</strong>
+                                            <p>{experience.desc}</p>
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="experience-block">
+                            <div className="experience-title">
+                <span className="experience-icon education">
+                  <GradCapIcon />
+                </span>
+                                <h3>{t.experience.eduLabel}</h3>
+                            </div>
+
+                            <div className="timeline">
+                                {t.experience.education.map((education, index) => (
+                                    <article className="timeline-item" key={index}>
+                                        <div className="timeline-marker education">
+                                            <span />
+                                        </div>
+
+                                        <div className="timeline-content">
+                      <span className="timeline-year">
+                        {education.year}
+                      </span>
+                                            <h3>{education.role}</h3>
+                                            <strong>{education.company}</strong>
+                                            <p>{education.desc}</p>
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {tab === 'contact' && (
+                    <section className="section contact-section">
+                        <div className="contact-panel">
+                            <div className="eyebrow">
+                                <span />
+                                CONTACT // NEW MISSION
+                            </div>
+
+                            <h2 className="h-contact">{t.contact.title}</h2>
+                            <p className="contact-lead">{t.contact.lead}</p>
+
+                            <div className="contact-actions">
+                                <a
+                                    href={`mailto:${LINKS.email}`}
+                                    className="btn btn-primary btn-primary-lg"
+                                >
+                                    <MailIcon size={19} />
+                                    {t.contact.emailLabel}
+                                </a>
+
+                                <CvDownload t={t} />
+                            </div>
+
+                            <div className="contact-divider">
+                                <span />
+                                {t.contact.connect}
+                                <span />
+                            </div>
+
+                            <div className="contact-socials">
+                                <a
+                                    href={LINKS.github}
+                                    aria-label="GitHub"
+                                    className="social social-lg"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <GitHubIcon size={22} />
+                                </a>
+
+                                <a
+                                    href={LINKS.linkedin}
+                                    aria-label="LinkedIn"
+                                    className="social social-lg"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <LinkedInIcon size={22} />
+                                </a>
+
+                                <a
+                                    href={`mailto:${LINKS.email}`}
+                                    aria-label="Email"
+                                    className="social social-lg"
+                                >
+                                    <MailIcon size={22} />
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+                )}
+            </main>
+
+            {openedProject && (
+                <div
+                    className="modal-overlay"
+                    onClick={() => setOpenedProject(null)}
+                >
+                    <div
+                        className="modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="modal-title"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <button
+                            ref={modalCloseRef}
+                            type="button"
+                            className="modal-close"
+                            aria-label={isES ? 'Cerrar ventana' : 'Close window'}
+                            onClick={() => setOpenedProject(null)}
+                        >
+                            <CloseIcon />
+                        </button>
+
+                        <div className="modal-cover">
+                            {openedProject.cover ? (
+                                <img
+                                    src={openedProject.cover}
+                                    alt={openedProject.title}
+                                />
+                            ) : (
+                                <div className="project-placeholder">
+                                    <span className="placeholder-symbol">✦</span>
+                                    <span>NO PREVIEW</span>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="modal-body">
+                            <span className="modal-number">{openedProject.n}</span>
+
+                            <h2 id="modal-title" className="modal-title">
+                                {openedProject.title}
+                            </h2>
+
+                            <div className="tech-row modal-tech">
+                                {openedProject.tech.map((tech) => (
+                                    <span className="tech" key={tech}>
+                    {tech}
+                  </span>
+                                ))}
+                            </div>
+
+                            <div className="modal-section">
+                                <h3 className="modal-label">
+                                    {t.projects.aboutLabel}
+                                </h3>
+                                <p className="modal-about">
+                                    {openedProject.longDesc ?? openedProject.desc}
+                                </p>
+                            </div>
+
+                            {openedProject.features &&
+                                openedProject.features.length > 0 && (
+                                    <div className="modal-section">
+                                        <h3 className="modal-label">
+                                            {t.projects.featuresLabel}
+                                        </h3>
+
+                                        <div className="modal-features">
+                                            {openedProject.features.map((feature) => (
+                                                <div className="modal-feature" key={feature}>
+                          <span className="modal-feature-icon">
+                            <CheckIcon />
+                          </span>
+                                                    {feature}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                            {openedProject.gallery &&
+                                openedProject.gallery.length > 0 && (
+                                    <div className="modal-section">
+                                        <h3 className="modal-label">
+                                            {t.projects.galleryLabel}
+                                        </h3>
+
+                                        <div className="modal-gallery">
+                                            {openedProject.gallery.map((image, index) => (
+                                                <div className="modal-shot" key={image}>
+                                                    <img
+                                                        src={image}
+                                                        alt={`${openedProject.title} ${
+                                                            index + 1
+                                                        }`}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                            {openedProject.video && (
+                                <div className="modal-section">
+                                    <h3 className="modal-label">
+                                        {t.projects.videoLabel}
+                                    </h3>
+
+                                    <div className="modal-video">
+                                        <video
+                                            src={openedProject.video}
+                                            poster={openedProject.cover}
+                                            controls
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {(openedProject.links?.demo ||
+                                openedProject.links?.code ||
+                                openedProject.links?.project) && (
+                                <div className="modal-actions">
+                                    {openedProject.links.demo && (
+                                        <a
+                                            href={openedProject.links.demo}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="btn btn-primary"
+                                        >
+                                            <ExternalIcon />
+                                            {t.projects.demo}
+                                        </a>
+                                    )}
+
+                                    {openedProject.links.code && (
+                                        <a
+                                            href={openedProject.links.code}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="btn btn-ghost"
+                                        >
+                                            <CodeIcon />
+                                            {t.projects.code}
+                                        </a>
+                                    )}
+
+                                    {openedProject.links.project && (
+                                        <a
+                                            href={openedProject.links.project}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="btn btn-ghost"
+                                        >
+                                            <ArrowIcon />
+                                            {t.projects.project}
+                                        </a>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
-              )}
-            </div>
-          </div>
+            )}
+
+            <footer>
+                <span>© {year} Raúl Junquera Abellán</span>
+                <span>PLAYER 01 // END OF TRANSMISSION</span>
+            </footer>
         </div>
-      )}
-
-      <footer>© {year} Raúl Junquera Abellán</footer>
-    </div>
-  )
+    )
 }
 
 export default App

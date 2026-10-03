@@ -21,25 +21,7 @@ export interface ProjectItem {
 }
 
 export type TabId =
-  | 'home'
-  | 'about'
-  | 'projects'
-  | 'skills'
-  | 'experience'
-  | 'contact'
-
-export interface ProjectItem {
-  n: string
-  title: string
-  desc: string
-  tech: string[]
-  cover?: string
-  gallery?: string[]
-  video?: string
-  longDesc?: string
-  features?: string[]
-  links?: { demo?: string; code?: string; project?: string }
-}
+  'home' | 'about' | 'projects' | 'skills' | 'experience' | 'contact'
 
 export interface Translation {
   tabs: { id: TabId; label: string }[]
@@ -166,7 +148,7 @@ export const translations: Record<Lang, Translation> = {
       eyebrow: 'Portfolio',
       title: 'Misiones destacadas',
       subtitle:
-          'Una selección de proyectos que he desarrollado. Explora cada misión para conocer sus detalles.',
+        'Una selección de proyectos que he desarrollado. Explora cada misión para conocer sus detalles.',
       demo: 'Ver demo',
       code: 'Ver código',
       project: 'Ir al proyecto',
@@ -205,54 +187,31 @@ export const translations: Record<Lang, Translation> = {
           n: '02',
           category: 'game',
           title: 'Motor gráfico',
-          desc: 'Motor gráfico 3D hecho por mi con C++',
-          longDesc:
-              'Motor gráfico 3D hecho por mi con C++',
-          features: [
-            'Real-time 3D furniture configuration',
-            'User-driven design and customization',
-            'Embeddable into your online store',
-            'Integration with third-party software for factory orders',
-          ],
+          desc: 'Motor gráfico 3D propio desarrollado en C++.',
+          longDesc: 'Motor gráfico 3D propio desarrollado en C++.',
           tech: ['C++'],
-          links: {
-          },
+          links: {},
         },
         {
           n: '03',
           category: 'mobile',
           title: 'Aszen',
-          desc: 'Aplicacion de trackeo Fitness hecha con flutter.',
+          desc: 'Aplicación de seguimiento de actividad física desarrollada con Flutter.',
           longDesc:
-              'Aplicacion de trackeo Fitness hecha con flutter.',
-          features: [
-            'Real-time 3D furniture configuration',
-            'User-driven design and customization',
-            'Embeddable into your online store',
-            'Integration with third-party software for factory orders',
-          ],
+            'Aplicación de seguimiento de actividad física desarrollada con Flutter.',
           tech: ['Flutter'],
-          links: {
-          },
+          links: {},
         },
         {
           n: '04',
           category: 'mobile',
-          title: 'Presupestador con IA',
-          desc: 'Presupuestador con IA, hecho con flutter.',
+          title: 'Presupuestador con IA',
+          desc: 'Aplicación móvil para elaborar presupuestos con inteligencia artificial, desarrollada con Flutter.',
           longDesc:
-              'Presupuestador con IA, hecho con flutter.',
-          features: [
-            'Real-time 3D furniture configuration',
-            'User-driven design and customization',
-            'Embeddable into your online store',
-            'Integration with third-party software for factory orders',
-          ],
+            'Aplicación móvil para elaborar presupuestos con inteligencia artificial, desarrollada con Flutter.',
           tech: ['Flutter'],
-          links: {
-          },
+          links: {},
         },
-
       ],
       games: {
         title: 'Videojuegos',
@@ -264,23 +223,23 @@ export const translations: Record<Lang, Translation> = {
             n: 'G1',
             category: 'game',
             title: 'Michi-Mechanika',
-            desc: 'Michi-Mechanika es un videojuego realizado en Unity basado en puzzles y basado en turnos, en una perspectiva 3D isometrica.',
+            desc: 'Puzzles por turnos en un mundo 3D isométrico. Un videojuego desarrollado con Unity y C#.',
             tech: ['Unity', 'C#'],
             links: {
               demo: 'https://github.com/Naiitder/Michi-Mechanika',
               code: 'https://github.com/Naiitder/Michi-Mechanika',
-            }
+            },
           },
           {
             n: 'G2',
             category: 'game',
             title: 'Siege Of Shadows',
-            desc: 'Siege of shadows es un videojuego hecho con Unity basado en el famoso titulo Vampire Survivors, con una perspectiva 2D.',
+            desc: 'Un juego de supervivencia 2D inspirado en Vampire Survivors, desarrollado con Unity y C#.',
             tech: ['Unity', 'C#'],
             links: {
               demo: 'https://github.com/Naiitder/SiegeOfShadows',
               code: 'https://github.com/Naiitder/SiegeOfShadows',
-            }
+            },
           },
         ],
       },
@@ -292,8 +251,16 @@ export const translations: Record<Lang, Translation> = {
       groups: [
         {
           title: 'Frontend',
-          items: ['React', 'TypeScript', 'JavaScript', 'Flutter', 'HTML & CSS', 'Tailwind', 'Three.js',
-            'Babylon.js'],
+          items: [
+            'React',
+            'TypeScript',
+            'JavaScript',
+            'Flutter',
+            'HTML & CSS',
+            'Tailwind',
+            'Three.js',
+            'Babylon.js',
+          ],
         },
         {
           title: 'Backend',
@@ -301,16 +268,20 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           title: 'Lenguajes de programación',
-          items: [
-            'C++',
-            'Python',
-            'C#',
-            'Java'
-          ],
+          items: ['C++', 'Python', 'C#', 'Java'],
         },
-        { title: 'Datos y Cloud', items: ['Supabase', 'PostgreSQL', 'Firebase'] },
-        { title: 'Herramientas', items: ['Git', 'Docker', 'Figma', 'Vite', 'VS Code'] },
-        { title: 'Motores gráficos', items: ['Unity', 'Unreal Engine', 'Godot'] },
+        {
+          title: 'Datos y Cloud',
+          items: ['Supabase', 'PostgreSQL', 'Firebase'],
+        },
+        {
+          title: 'Herramientas',
+          items: ['Git', 'Docker', 'Figma', 'Vite', 'VS Code'],
+        },
+        {
+          title: 'Motores gráficos',
+          items: ['Unity', 'Unreal Engine', 'Godot'],
+        },
       ],
     },
     experience: {
@@ -387,7 +358,7 @@ export const translations: Record<Lang, Translation> = {
       eyebrow: 'Portfolio',
       title: 'Featured missions',
       subtitle:
-          'A selection of projects I have developed. Explore each mission to see its details.',
+        'A selection of projects I have developed. Explore each mission to see its details.',
       demo: 'View demo',
       code: 'View code',
       project: 'Go to project',
@@ -426,52 +397,29 @@ export const translations: Record<Lang, Translation> = {
           n: '02',
           category: 'game',
           title: 'Game engine',
-          desc: '3D Game engine made by myself with C++.',
-          longDesc:
-              '3D Game engine made by myself with C++.',
-          features: [
-            'Real-time 3D furniture configuration',
-            'User-driven design and customization',
-            'Embeddable into your online store',
-            'Integration with third-party software for factory orders',
-          ],
+          desc: 'A custom 3D graphics engine developed in C++.',
+          longDesc: 'A custom 3D graphics engine developed in C++.',
           tech: ['C++'],
-          links: {
-          },
+          links: {},
         },
         {
           n: '03',
           category: 'mobile',
           title: 'Aszen',
-          desc: 'Fitness tracking app made with flutter.',
-          longDesc:
-              'Fitness tracking app made with flutter.',
-          features: [
-            'Real-time 3D furniture configuration',
-            'User-driven design and customization',
-            'Embeddable into your online store',
-            'Integration with third-party software for factory orders',
-          ],
+          desc: 'A fitness tracking app developed with Flutter.',
+          longDesc: 'A fitness tracking app developed with Flutter.',
           tech: ['Flutter'],
-          links: {
-          },
+          links: {},
         },
         {
           n: '04',
           category: 'mobile',
           title: 'Budgeter with AI',
-          desc: 'Budgeter with AI, made with flutter.',
+          desc: 'A Flutter mobile app for creating estimates with artificial intelligence.',
           longDesc:
-              'Budgeter with AI, made with flutter.',
-          features: [
-            'Real-time 3D furniture configuration',
-            'User-driven design and customization',
-            'Embeddable into your online store',
-            'Integration with third-party software for factory orders',
-          ],
+            'A Flutter mobile app for creating estimates with artificial intelligence.',
           tech: ['Flutter'],
-          links: {
-          },
+          links: {},
         },
       ],
       games: {
@@ -484,25 +432,24 @@ export const translations: Record<Lang, Translation> = {
             n: 'G1',
             category: 'game',
             title: 'Michi-Mechanika',
-            desc: 'Michi-Mechanika its a videogame developed with Unity centered in puzzles and turn based, with a 3D isometric view.',
+            desc: 'Turn-based puzzles in an isometric 3D world. A game developed with Unity and C#.',
             tech: ['Unity', 'C#'],
             links: {
               demo: 'https://github.com/Naiitder/Michi-Mechanika',
               code: 'https://github.com/Naiitder/Michi-Mechanika',
-            }
+            },
           },
           {
             n: 'G2',
             category: 'game',
             title: 'Siege Of Shadows',
-            desc: 'Siege of shadows its a videogame made with Unity based in the popular game Vampire Survivors, with a 2D perspective.',
+            desc: 'A 2D survival game inspired by Vampire Survivors, developed with Unity and C#.',
             tech: ['Unity', 'C#'],
             links: {
               demo: 'https://github.com/Naiitder/SiegeOfShadows',
               code: 'https://github.com/Naiitder/SiegeOfShadows',
-            }
+            },
           },
-
         ],
       },
     },
@@ -513,8 +460,16 @@ export const translations: Record<Lang, Translation> = {
       groups: [
         {
           title: 'Frontend',
-          items: ['React', 'TypeScript', 'JavaScript', 'Flutter', 'HTML & CSS', 'Tailwind', 'Three.js',
-            'Babylon.js'],
+          items: [
+            'React',
+            'TypeScript',
+            'JavaScript',
+            'Flutter',
+            'HTML & CSS',
+            'Tailwind',
+            'Three.js',
+            'Babylon.js',
+          ],
         },
         {
           title: 'Backend',
@@ -522,15 +477,16 @@ export const translations: Record<Lang, Translation> = {
         },
         {
           title: 'Programming Languages',
-          items: [
-            'C++',
-            'Python',
-            'C#',
-            'Java'
-          ],
+          items: ['C++', 'Python', 'C#', 'Java'],
         },
-        { title: 'Data & Cloud', items: ['Supabase', 'PostgreSQL', 'Firebase'] },
-        { title: 'Tools', items: ['Git', 'Docker', 'Figma', 'Vite', 'VS Code'] },
+        {
+          title: 'Data & Cloud',
+          items: ['Supabase', 'PostgreSQL', 'Firebase'],
+        },
+        {
+          title: 'Tools',
+          items: ['Git', 'Docker', 'Figma', 'Vite', 'VS Code'],
+        },
         { title: 'Game Engines', items: ['Unity', 'Unreal Engine', 'Godot'] },
       ],
     },

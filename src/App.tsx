@@ -1,1066 +1,645 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-    type CSSProperties,
-    type MouseEvent as ReactMouseEvent,
-} from 'react'
-import { useNavigate } from 'react-router-dom'
-import {
-    translations,
-    LINKS,
-    ASSETS,
-    CV_FILES,
-    type Lang,
-    type TabId,
-    type ProjectItem,
-    type ProjectCategory,
+  ASSETS,
+  CV_FILES,
+  LINKS,
+  translations,
+  type Lang,
+  type ProjectItem,
 } from './data'
+import ProjectJourney from './ProjectJourney'
+import SkillsPanel from './SkillsPanel'
+import ProjectMedia from './ProjectMedia'
 import './App.css'
 
-const GitHubIcon = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.5v-1.7c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 4.7 18 5 18 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.5 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z" />
+const World = lazy(() => import('./World'))
+const Arrow = ({ diagonal = false }: { diagonal?: boolean }) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    aria-hidden="true"
+  >
+    <path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} />
   </svg>
 )
-
-const LinkedInIcon = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.8 0 0 .77 0 1.73v20.54C0 23.23.8 24 1.77 24h20.45c.97 0 1.78-.77 1.78-1.73V1.73C24 .77 23.19 0 22.22 0z" />
-  </svg>
-)
-
-const MailIcon = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-    <rect x="2" y="4" width="20" height="16" rx="2" />
-    <path d="m2 7 10 6 10-6" />
-  </svg>
-)
-
-const FileIcon = ({ size = 17 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <path d="M14 2v6h6" />
-    <path d="M8 13h8M8 17h5" />
-  </svg>
-)
-
-const GlobeIcon = () => (
-  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18" />
-    <path d="M12 3a15 15 0 0 1 0 18" />
-    <path d="M12 3a15 15 0 0 0 0 18" />
-  </svg>
-)
-
-const ExternalIcon = () => (
-  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-    <path d="M15 3h6v6M10 14 21 3" />
-  </svg>
-)
-
-const CodeIcon = () => (
-  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
-  </svg>
-)
-
-const ArrowIcon = () => (
-  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-)
-
-const CloseIcon = () => (
-  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
-    <path d="M18 6 6 18M6 6l12 12" />
-  </svg>
-)
-
-const CheckIcon = () => (
-  <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 6 9 17l-5-5" />
-  </svg>
-)
-
-const GamepadIcon = ({ size = 17 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01" />
-    <rect x="2" y="6" width="20" height="12" rx="4" />
-  </svg>
-)
-
-const VideoIcon = ({ size = 17 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="m22 8-6 4 6 4V8z" />
-    <rect x="2" y="6" width="14" height="12" rx="2" />
-  </svg>
-)
-
-function ProjectCard({
-                         p,
-                         onOpen,
-                         cta,
-                         categoryLabel,
-                     }: {
-    p: ProjectItem
-    onOpen: () => void
-    cta: string
-    categoryLabel: string
+function ProjectDialog({
+  project,
+  lang,
+  onClose,
+}: {
+  project: ProjectItem
+  lang: Lang
+  onClose: () => void
 }) {
-    return (
-        <article className="project-card">
-            <button type="button" className="project-card-hit" onClick={onOpen}>
-                <div className={`project-cover ${!p.cover ? 'project-cover-empty' : ''}`}>
-                    {p.cover ? (
-                        <img src={p.cover} alt={p.title} loading="lazy" />
-                    ) : (
-                        <div className="project-placeholder">
-                            <span className="placeholder-symbol">✦</span>
-                            <span>NO PREVIEW</span>
-                        </div>
-                    )}
-
-                    <span className="project-number">{p.n}</span>
-                    <span className="project-type">{categoryLabel}</span>
-                </div>
-
-                <div className="project-content">
-                    <div className="project-title-row">
-                        <h3 className="project-title">{p.title}</h3>
-                        <span className="project-status">
-              <span />
-              ONLINE
-            </span>
-                    </div>
-
-                    <p className="project-desc">{p.desc}</p>
-
-                    <div className="tech-row">
-                        {p.tech.map((tech) => (
-                            <span className="tech" key={tech}>
-                {tech}
-              </span>
-                        ))}
-                    </div>
-
-                    <span className="project-cta">
-            {cta}
-                        <ArrowIcon />
-          </span>
-                </div>
-            </button>
-        </article>
-    )
+  const ref = useRef<HTMLDialogElement>(null)
+  const t = translations[lang]
+  useEffect(() => {
+    const dialog = ref.current!
+    const previous = document.activeElement as HTMLElement | null
+    dialog.showModal()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      dialog.close()
+      document.body.style.overflow = overflow
+      previous?.focus()
+    }
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="project-dialog"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+      aria-labelledby="dialog-title"
+    >
+      <div className="dialog-inner">
+        <button
+          className="close-dialog"
+          onClick={onClose}
+          aria-label={lang === 'es' ? 'Cerrar proyecto' : 'Close project'}
+          autoFocus
+        >
+          ×
+        </button>
+        <div className="dialog-art">
+          <ProjectMedia project={project} lang={lang} />
+        </div>
+        <div className="dialog-copy">
+          <span className="eyebrow">PROJECT FILE / {project.n}</span>
+          <h2 id="dialog-title">{project.title}</h2>
+          <div className="tags">
+            {project.tech.map((tech) => (
+              <span key={tech}>{tech}</span>
+            ))}
+          </div>
+          <p>{project.longDesc || project.desc}</p>
+          {project.features?.length && (
+            <ul>
+              {project.features.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          )}
+          {project.gallery && (
+            <div className="gallery">
+              {project.gallery.map((src) => (
+                <img src={src} key={src} alt={project.title} loading="lazy" />
+              ))}
+            </div>
+          )}
+          {project.video && <video controls src={project.video} />}
+          <div className="dialog-actions">
+            {project.links?.project && (
+              <a
+                className="button primary"
+                href={project.links.project}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t.projects.project}
+                <Arrow diagonal />
+              </a>
+            )}
+            {project.links?.demo &&
+              project.links.demo !== project.links.code && (
+                <a
+                  className="button primary"
+                  href={project.links.demo}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t.projects.demo}
+                  <Arrow diagonal />
+                </a>
+              )}
+            {project.links?.code && (
+              <a
+                className="button primary"
+                href={project.links.code}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t.projects.code}
+                <Arrow diagonal />
+              </a>
+            )}
+            {!Object.values(project.links || {}).some(Boolean) && (
+              <a
+                className="button primary"
+                href={`mailto:${LINKS.email}?subject=${encodeURIComponent(project.title)}`}
+              >
+                {lang === 'es'
+                  ? 'Pregúntame por el proyecto'
+                  : 'Ask me about this project'}
+                <Arrow />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </dialog>
+  )
 }
 
-const BriefcaseIcon = () => (
-  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <rect x="2" y="7" width="20" height="14" rx="2" />
-    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-  </svg>
-)
-
-const GradCapIcon = () => (
-  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M22 10 12 5 2 10l10 5 10-5z" />
-    <path d="M6 12v5c0 1 2.5 3 6 3s6-2 6-3v-5" />
-  </svg>
-)
-
-const ChevronIcon = () => (
-  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="m6 9 6 6 6-6" />
-  </svg>
-)
-
-function CvDownload({ t }: { t: (typeof translations)[Lang] }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+export default function App({ lang }: { lang: Lang }) {
+  const es = lang === 'es'
+  const t = translations[lang]
+  const [project, setProject] = useState<ProjectItem | null>(null)
+  const [menu, setMenu] = useState(false)
+  const [active, setActive] = useState('home')
+  const [wireframe, setWireframe] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(false)
+  const progress = useRef<HTMLDivElement>(null)
+  const allProjects = [...t.projects.games.items, ...t.projects.items]
+  const nav = [
+    { id: 'projects', name: es ? 'Proyectos' : 'Projects' },
+    { id: 'skills', name: es ? 'Habilidades' : 'Skills' },
+    { id: 'about', name: es ? 'Perfil' : 'Profile' },
+    { id: 'career', name: es ? 'Trayectoria' : 'Background' },
+    { id: 'contact', name: es ? 'Contacto' : 'Contact' },
+  ]
 
   useEffect(() => {
-    if (!open) return
-    const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    document.documentElement.lang = lang
+    document.title = 'Raúl Junquera | Game Developer'
+  }, [lang])
+
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1)
+    const frame = requestAnimationFrame(() => {
+      if (anchor)
+        document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight
+        progress.current?.style.setProperty(
+          'transform',
+          `scaleX(${max > 0 ? window.scrollY / max : 0})`,
+        )
+        document.documentElement.style.setProperty(
+          '--scroll-y',
+          `${Math.min(window.scrollY, window.innerHeight)}px`,
+        )
+        const sections = Array.from(
+          document.querySelectorAll<HTMLElement>('main > section[id]'),
+        )
+        const current = sections
+          .filter(
+            (section) =>
+              section.getBoundingClientRect().top <= window.innerHeight * 0.4,
+          )
+          .at(-1)
+        if (current) setActive(current.id)
+        frame = 0
+      })
     }
-    document.addEventListener('mousedown', onClick)
-    return () => document.removeEventListener('mousedown', onClick)
-  }, [open])
+    window.addEventListener('scroll', update, { passive: true })
+    update()
+    return () => {
+      window.removeEventListener('scroll', update)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!menu) return
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(false)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [menu])
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2600)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(LINKS.email)
+      setCopied(true)
+      setCopyError(false)
+    } catch {
+      setCopyError(true)
+    }
+  }
 
   return (
-    <div className="cv-menu" ref={ref}>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="true"
-        aria-expanded={open}
-      >
-        <FileIcon /> {t.contact.cvLabel} <ChevronIcon />
-      </button>
-      {open && (
-        <div className="cv-menu-list" role="menu">
-          <a href={CV_FILES.es} download role="menuitem" onClick={() => setOpen(false)}>
-            {t.cv.es}
+    <div className={paused ? 'portfolio motion-paused' : 'portfolio'}>
+      <a className="skip-link" href="#projects">
+        {es ? 'Saltar al contenido' : 'Skip to content'}
+      </a>
+      <header className="header">
+        <a className="brand" href="#home" aria-label="Raúl Junquera — Home">
+          <span className="brand-mark">
+            RJ<span>_</span>
+          </span>
+          <span className="brand-name">
+            RAÚL JUNQUERA<small>GAME DEVELOPER</small>
+          </span>
+        </a>
+        <nav
+          className={menu ? 'navigation open' : 'navigation'}
+          aria-label={es ? 'Navegación principal' : 'Main navigation'}
+        >
+          {nav.map((n, i) => (
+            <a
+              key={n.id}
+              href={`#${n.id}`}
+              className={active === n.id ? 'active' : ''}
+              aria-current={active === n.id ? 'location' : undefined}
+              onClick={() => setMenu(false)}
+            >
+              <small>0{i + 1}</small>
+              {n.name}
+            </a>
+          ))}
+        </nav>
+        <div className="header-actions">
+          <Link
+            className="language"
+            to={es ? '/en' : '/es'}
+            aria-label={es ? 'Switch to English' : 'Cambiar a español'}
+          >
+            {es ? 'ES' : 'EN'}
+            <span>⌄</span>
+          </Link>
+          <a
+            className="github-link"
+            href={LINKS.github}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GITHUB <Arrow diagonal />
           </a>
-          <a href={CV_FILES.en} download role="menuitem" onClick={() => setOpen(false)}>
-            {t.cv.en}
-          </a>
+          <button
+            className="menu-toggle"
+            onClick={() => setMenu(!menu)}
+            aria-expanded={menu}
+            aria-label={es ? 'Abrir navegación' : 'Open navigation'}
+          >
+            {menu ? '×' : '☰'}
+          </button>
         </div>
+        <div className="reading-progress" ref={progress} />
+      </header>
+      <main>
+        <section id="home" className="hero">
+          <div className="hero-grid" aria-hidden="true" />
+          <div className="hero-stars" aria-hidden="true" />
+          <div className="hero-topline">
+            <span>
+              <i className="status-dot" />
+              {es
+                ? 'DISPONIBLE PARA NUEVAS AVENTURAS'
+                : 'AVAILABLE FOR NEW ADVENTURES'}
+            </span>
+            <span>PLAYER_01 // PORTFOLIO {new Date().getFullYear()}</span>
+          </div>
+          <div className="hero-content">
+            <div className="hero-copy">
+              <div className="eyebrow">
+                <span className="bracket">[</span>{' '}
+                {es
+                  ? 'DEL PRIMER PIXEL AL ÚLTIMO NIVEL'
+                  : 'FROM THE FIRST PIXEL TO THE LAST LEVEL'}{' '}
+                <span className="bracket">]</span>
+              </div>
+              <h1>
+                GAME
+                <br />
+                <span>DEVELOPER</span>
+                <i>_</i>
+              </h1>
+              <div className="hero-identity">
+                <span className="crosshair">+</span>RAÚL JUNQUERA <span>/</span>{' '}
+                <small>UNITY · C# · C++</small>
+              </div>
+              <p>
+                {es
+                  ? 'Programo mecánicas. Construyo mundos. Creo experiencias que dan ganas de seguir jugando.'
+                  : 'I code mechanics. I build worlds. I create experiences that make you want to keep playing.'}
+              </p>
+              <div className="hero-cta">
+                <a className="button primary" href="#projects">
+                  <span>▶</span>
+                  {es ? 'ENTRAR EN LOS PROYECTOS' : 'ENTER THE PROJECTS'}
+                  <Arrow />
+                </a>
+                <a className="text-link" href={CV_FILES[lang]} download>
+                  CV <span>↓</span>
+                </a>
+              </div>
+              <div className="hero-loadout">
+                <span>01 / GAMEPLAY</span>
+                <span>02 / 3D & GRAPHICS</span>
+                <span>03 / INTERACTION</span>
+              </div>
+            </div>
+            <div className="world-wrap">
+              <span className="world-corner corner-tl" />
+              <span className="world-corner corner-br" />
+              <div className="world-label">
+                <span>
+                  <i className="status-dot" /> REALTIME WORLD
+                </span>
+                <span>SCENE_00</span>
+              </div>
+              <Suspense
+                fallback={
+                  <div className="world-loading">
+                    LOADING WORLD<span>■■■□□</span>
+                  </div>
+                }
+              >
+                <World wireframe={wireframe} paused={paused} lang={lang} />
+              </Suspense>
+              <div className="world-caption">
+                <span>THE GATEWAY</span>
+                <small>
+                  {es
+                    ? 'Todo empieza al cruzar el portal.'
+                    : 'Everything begins beyond the portal.'}
+                </small>
+              </div>
+              <div className="world-bottom">
+                <span>
+                  ↔{' '}
+                  {es ? 'ARRASTRA / USA LAS FLECHAS' : 'DRAG / USE ARROW KEYS'}
+                </span>
+                <div>
+                  <button
+                    onClick={() => setWireframe(!wireframe)}
+                    aria-pressed={wireframe}
+                    aria-label={es ? 'Ver estructura 3D' : 'Show wireframe'}
+                    title="Wireframe"
+                  >
+                    ◇
+                  </button>
+                  <button
+                    onClick={() => setPaused(!paused)}
+                    aria-pressed={paused}
+                    aria-label={
+                      paused
+                        ? es
+                          ? 'Reanudar animación'
+                          : 'Resume animation'
+                        : es
+                          ? 'Pausar animación'
+                          : 'Pause animation'
+                    }
+                  >
+                    {paused ? '▶' : 'Ⅱ'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="hero-bottom">
+            <span>BUILD. PLAY. ITERATE.</span>
+            <span className="hero-version">
+              V.02 <i /> READY
+            </span>
+          </div>
+        </section>
+
+        <section id="projects" className="projects-section" tabIndex={-1}>
+          <div className="section project-intro reveal">
+            <div className="eyebrow">01 / SELECT YOUR WORLD</div>
+            <div className="section-heading">
+              <h2>
+                {es ? 'PROYECTOS' : 'WORLDS'}
+                <br />
+                <span>{es ? 'EN JUEGO.' : 'IN PLAY.'}</span>
+              </h2>
+              <p>
+                {es
+                  ? 'Videojuegos, gráficos 3D y aplicaciones. Explora mis proyectos y descubre el código detrás de cada experiencia.'
+                  : 'Games, 3D graphics and apps. Explore my projects and discover the code behind each experience.'}
+              </p>
+            </div>
+          </div>
+          <ProjectJourney
+            projects={allProjects}
+            lang={lang}
+            paused={paused}
+            onOpen={setProject}
+          />
+        </section>
+
+        <section id="skills" className="section skills-section">
+          <div className="eyebrow reveal">02 / CHARACTER SKILLS</div>
+          <div className="section-heading reveal">
+            <h2>
+              {es ? 'HABILIDADES' : 'SKILLS'}
+              <br />
+              <span>{es ? 'EQUIPADAS.' : 'EQUIPPED.'}</span>
+            </h2>
+            <p>
+              {es
+                ? 'Selecciona una habilidad para ver qué hago con ella y en qué proyectos la he aplicado.'
+                : 'Select a skill to see how I use it and which projects put it into practice.'}
+            </p>
+          </div>
+          <SkillsPanel lang={lang} />
+        </section>
+
+        <section id="about" className="section about-section">
+          <div className="profile-card reveal">
+            <div className="profile-top">
+              <span>PLAYER PROFILE</span>
+              <span>01</span>
+            </div>
+            <div className="portrait-frame">
+              <img
+                src={ASSETS.photo}
+                alt="Raúl Junquera Abellán"
+                loading="lazy"
+              />
+              <div className="portrait-grid" />
+            </div>
+            <div className="profile-name">
+              <strong>RAÚL JUNQUERA</strong>
+              <span>CLASS / GAME DEVELOPER</span>
+            </div>
+            <div className="profile-traits">
+              <span>CURIOUS</span>
+              <span>CREATIVE</span>
+              <span>BUILDER</span>
+            </div>
+          </div>
+          <div className="about-copy reveal">
+            <div className="eyebrow">03 / BEHIND THE PLAYER</div>
+            <h2>
+              {es ? 'JUGADOR POR PASIÓN.' : 'PLAYER BY PASSION.'}
+              <br />
+              <span>
+                {es ? 'CREADOR POR NATURALEZA.' : 'CREATOR BY NATURE.'}
+              </span>
+            </h2>
+            <p className="about-lead">
+              {es
+                ? 'Siempre he querido saber qué hay detrás de un buen juego. Ahora lo construyo.'
+                : 'I’ve always wanted to know what makes a great game work. Now I build it.'}
+            </p>
+            <p>
+              {es
+                ? 'Soy Raúl, desarrollador con formación en animación 3D y videojuegos. Trabajo con Unity y C#, exploro los gráficos con C++ y llevo la interacción al navegador con Three.js.'
+                : 'I’m Raúl, a developer with a background in 3D animation and games. I work with Unity and C#, explore graphics with C++, and bring interaction to the browser with Three.js.'}
+            </p>
+            <p>
+              {es
+                ? 'Mi experiencia profesional en desarrollo full stack me ayuda a conectar la experiencia del jugador con los sistemas que la hacen posible.'
+                : 'My professional full stack experience helps me connect the player experience with the systems that make it possible.'}
+            </p>
+            <a className="text-link" href={CV_FILES[lang]} download>
+              {es ? 'DESCARGAR FICHA / CV' : 'DOWNLOAD PROFILE / CV'} ↓
+            </a>
+          </div>
+        </section>
+
+        <section id="career" className="section career-section">
+          <div className="eyebrow reveal">04 / PROGRESSION LOG</div>
+          <div className="section-heading reveal">
+            <h2>
+              {es ? 'CADA ETAPA' : 'EVERY CHAPTER'}
+              <br />
+              <span>{es ? 'SUMA EXPERIENCIA.' : 'ADDS EXPERIENCE.'}</span>
+            </h2>
+          </div>
+          <div className="career-columns">
+            <div className="career-track reveal">
+              <div className="career-track-title">
+                <span className="track-icon">⌘</span>
+                <div>
+                  <small>PROFESSIONAL PATH</small>
+                  <h3>{es ? 'Experiencia laboral' : 'Work experience'}</h3>
+                </div>
+              </div>
+              {t.experience.work.map((e) => (
+                <article className="career-entry" key={e.company}>
+                  <span className="career-date">{e.year}</span>
+                  <h4>{e.role}</h4>
+                  <strong>{e.company}</strong>
+                  <p>{e.desc}</p>
+                </article>
+              ))}
+            </div>
+            <div className="career-track education-track reveal">
+              <div className="career-track-title">
+                <span className="track-icon">⌂</span>
+                <div>
+                  <small>LEARNING PATH</small>
+                  <h3>
+                    {es ? 'Estudios y formación' : 'Education & training'}
+                  </h3>
+                </div>
+              </div>
+              {t.experience.education.map((e) => (
+                <article className="career-entry" key={e.company}>
+                  <span className="career-date">{e.year}</span>
+                  <h4>{e.role}</h4>
+                  <strong>{e.company}</strong>
+                  <p>{e.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="contact" className="contact-section">
+          <div className="contact-grid" aria-hidden="true" />
+          <div className="section contact-content reveal">
+            <div className="eyebrow">05 / MULTIPLAYER MODE</div>
+            <span className="contact-plus" aria-hidden="true">
+              +
+            </span>
+            <h2>
+              {es ? 'EL SIGUIENTE NIVEL' : 'THE NEXT LEVEL'}
+              <br />
+              <span>{es ? 'LO CREAMOS JUNTOS.' : 'WE BUILD TOGETHER.'}</span>
+            </h2>
+            <p>
+              {es
+                ? '¿Un nuevo juego? ¿Un equipo al que unirme? Estoy listo para la siguiente partida.'
+                : 'A new game? A team to join? I’m ready for the next adventure.'}
+            </p>
+            <div className="contact-email">
+              <a href={`mailto:${LINKS.email}`}>
+                {LINKS.email}
+                <Arrow diagonal />
+              </a>
+              <button
+                onClick={copyEmail}
+                aria-label={
+                  es ? 'Copiar correo electrónico' : 'Copy email address'
+                }
+              >
+                {copied ? '✓' : '▢'}
+              </button>
+            </div>
+            <span className="copy-status" role="status">
+              {copied
+                ? es
+                  ? 'Correo copiado'
+                  : 'Email copied'
+                : copyError
+                  ? es
+                    ? 'Selecciona el correo de arriba para copiarlo.'
+                    : 'Select the email above to copy it.'
+                  : ''}
+            </span>
+            <div className="contact-socials">
+              {[
+                { name: 'GitHub', href: LINKS.github },
+                { name: 'itch.io', href: LINKS.itch },
+                { name: 'LinkedIn', href: LINKS.linkedin },
+              ].map((s) => (
+                <a href={s.href} key={s.name} target="_blank" rel="noreferrer">
+                  {s.name}
+                  <Arrow diagonal />
+                </a>
+              ))}
+              <a href={CV_FILES[lang]} download>
+                CV ↓
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <span>
+          RJ<span className="accent">_</span> © {new Date().getFullYear()}
+        </span>
+        <span>MADE TO BE EXPLORED.</span>
+        <a href="#home">{es ? 'VOLVER AL INICIO' : 'BACK TO START'} ↑</a>
+      </footer>
+      {project && (
+        <ProjectDialog
+          project={project}
+          lang={lang}
+          onClose={() => setProject(null)}
+        />
       )}
     </div>
   )
 }
-
-type ProjectFilter = 'all' | 'web' | 'mobile' | 'game'
-
-const getProjectCategory = (project: ProjectItem): ProjectCategory => {
-    if (project.category) return project.category
-
-    if (project.n.startsWith('G')) return 'game'
-    if (project.tech.includes('Flutter')) return 'mobile'
-
-    return 'web'
-}
-
-function App({ lang }: { lang: Lang }) {
-    const [tab, setTab] = useState<TabId>('home')
-    const [filter, setFilter] = useState<ProjectFilter>('all')
-    const [openedProject, setOpenedProject] = useState<ProjectItem | null>(null)
-    const [menuOpen, setMenuOpen] = useState(false)
-
-    const modalCloseRef = useRef<HTMLButtonElement>(null)
-    const navigate = useNavigate()
-
-    const t = translations[lang]
-    const isES = lang === 'es'
-    const year = new Date().getFullYear()
-
-    const allProjects = useMemo(
-        () => [...t.projects.items, ...t.projects.games.items],
-        [t.projects.items, t.projects.games.items],
-    )
-
-    const filteredProjects = useMemo(() => {
-        if (filter === 'all') return allProjects
-
-        return allProjects.filter(
-            (project) => getProjectCategory(project) === filter,
-        )
-    }, [allProjects, filter])
-
-    const currentTabIndex = t.tabs.findIndex((item) => item.id === tab)
-    const progress = Math.round(
-        ((currentTabIndex + 1) / t.tabs.length) * 100,
-    )
-
-    const particles = useMemo(
-        () =>
-            Array.from({ length: 26 }, (_, index) => ({
-                x: (index * 37) % 100,
-                y: (index * 61) % 100,
-                size: 1 + (index % 3),
-                delay: (index % 8) * 0.7,
-            })),
-        [],
-    )
-
-    const toggleLang = () => {
-        navigate(isES ? '/en' : '/es')
-    }
-
-    const changeTab = (nextTab: TabId) => {
-        setTab(nextTab)
-        setMenuOpen(false)
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-
-    const updatePointer = (event: ReactMouseEvent<HTMLDivElement>) => {
-        const rect = event.currentTarget.getBoundingClientRect()
-
-        event.currentTarget.style.setProperty(
-            '--pointer-x',
-            `${event.clientX - rect.left}px`,
-        )
-
-        event.currentTarget.style.setProperty(
-            '--pointer-y',
-            `${event.clientY - rect.top}px`,
-        )
-    }
-
-    useEffect(() => {
-        if (!openedProject) return
-
-        modalCloseRef.current?.focus()
-        document.body.style.overflow = 'hidden'
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setOpenedProject(null)
-            }
-        }
-
-        document.addEventListener('keydown', onKeyDown)
-
-        return () => {
-            document.removeEventListener('keydown', onKeyDown)
-            document.body.style.overflow = ''
-        }
-    }, [openedProject])
-
-    useEffect(() => {
-        const onKeyboardNavigation = (event: KeyboardEvent) => {
-            if (openedProject) return
-
-            const number = Number(event.key)
-
-            if (number >= 1 && number <= t.tabs.length) {
-                const selectedTab = t.tabs[number - 1]
-
-                if (selectedTab) {
-                    changeTab(selectedTab.id)
-                }
-            }
-        }
-
-        document.addEventListener('keydown', onKeyboardNavigation)
-
-        return () => {
-            document.removeEventListener('keydown', onKeyboardNavigation)
-        }
-    }, [openedProject, t.tabs])
-
-    return (
-        <div className="app" onMouseMove={updatePointer}>
-            <div className="bg" aria-hidden="true">
-                <div className="grid-floor" />
-                <div className="scanlines" />
-
-                <div className="blob blob-1" />
-                <div className="blob blob-2" />
-                <div className="blob blob-3" />
-
-                {particles.map((particle, index) => (
-                    <span
-                        key={index}
-                        className="particle"
-                        style={
-                            {
-                                left: `${particle.x}%`,
-                                top: `${particle.y}%`,
-                                width: `${particle.size}px`,
-                                height: `${particle.size}px`,
-                                animationDelay: `${particle.delay}s`,
-                            } as CSSProperties
-                        }
-                    />
-                ))}
-            </div>
-
-            <header className="nav">
-                <button
-                    type="button"
-                    className="nav-brand"
-                    onClick={() => changeTab('home')}
-                >
-                    <span className="nav-logo">RJ</span>
-
-                    <span className="nav-brand-copy">
-            <strong>RAÚL JUNQUERA</strong>
-            <small>GAME DEV // FULL STACK</small>
-          </span>
-                </button>
-
-                <div className="nav-status">
-                    <span className="online-dot" />
-                    <span>ONLINE</span>
-                    <b>LVL. 02</b>
-                </div>
-
-                <button
-                    type="button"
-                    className="menu-toggle"
-                    aria-label={isES ? 'Abrir menú' : 'Open menu'}
-                    aria-expanded={menuOpen}
-                    onClick={() => setMenuOpen((value) => !value)}
-                >
-                    <span />
-                    <span />
-                    <span />
-                </button>
-
-                <div className={`nav-tabs ${menuOpen ? 'open' : ''}`}>
-                    {t.tabs.map((item, index) => (
-                        <button
-                            type="button"
-                            key={item.id}
-                            className={item.id === tab ? 'tab active' : 'tab'}
-                            onClick={() => changeTab(item.id)}
-                        >
-                            <span className="tab-number">0{index + 1}</span>
-                            {item.label}
-                        </button>
-                    ))}
-                </div>
-
-                <button type="button" className="lang-btn" onClick={toggleLang}>
-                    <GlobeIcon />
-                    {isES ? 'EN' : 'ES'}
-                </button>
-            </header>
-
-            <div className="progress-line" aria-hidden="true">
-                <span style={{ width: `${progress}%` }} />
-            </div>
-
-            <main>
-                {tab === 'home' && (
-                    <section className="section home-section">
-                        <div className="home-layout">
-                            <div className="hero-copy">
-                                <div className="hero-kicker">
-                                    <span className="kicker-mark">▶</span>
-                                    PLAYER 01 / PORTFOLIO.EXE
-                                </div>
-
-                                <div className="hero-greeting">{t.hero.greeting}</div>
-
-                                <h1 className="hero-name">
-                                    <span>{t.hero.name.split(' ')[0]}</span>
-                                    <em>{t.hero.name.split(' ').slice(1).join(' ')}</em>
-                                </h1>
-
-                                <div className="hero-role">
-                                    <span />
-                                    {t.hero.role}
-                                </div>
-
-                                <p className="hero-tagline">{t.hero.tagline}</p>
-
-                                <div className="hero-actions">
-                                    <button
-                                        type="button"
-                                        className="btn btn-primary"
-                                        onClick={() => changeTab('projects')}
-                                    >
-                                        {t.hero.ctaProjects}
-                                        <ArrowIcon />
-                                    </button>
-
-                                    <CvDownload t={t} />
-                                </div>
-
-                                <div className="hero-info-grid">
-                                    <div>
-                                        <small>CLASS</small>
-                                        <strong>FULL STACK DEV</strong>
-                                    </div>
-
-                                    <div>
-                                        <small>MAIN ENGINE</small>
-                                        <strong>REACT // UNITY</strong>
-                                    </div>
-
-                                    <div>
-                                        <small>STATUS</small>
-                                        <strong className="highlight-text">AVAILABLE</strong>
-                                    </div>
-                                </div>
-
-                                <div className="hero-socials">
-                                    <a
-                                        href={LINKS.github}
-                                        aria-label="GitHub"
-                                        className="social"
-                                        target="_blank"
-                                        rel="noreferrer"
-                                    >
-                                        <GitHubIcon />
-                                    </a>
-
-                                    <a
-                                        href={LINKS.linkedin}
-                                        aria-label="LinkedIn"
-                                        className="social"
-                                        target="_blank"
-                                        rel="noreferrer"
-                                    >
-                                        <LinkedInIcon />
-                                    </a>
-
-                                    <a
-                                        href={`mailto:${LINKS.email}`}
-                                        aria-label="Email"
-                                        className="social"
-                                    >
-                                        <MailIcon />
-                                    </a>
-                                </div>
-                            </div>
-
-                            <div className="hero-console">
-                                <div className="console-window">
-                                    <div className="console-topbar">
-                    <span>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-
-                                        <b>PLAYER_STATUS.EXE</b>
-                                        <small>BUILD 2025</small>
-                                    </div>
-
-                                    <div className="console-content">
-                                        <div className="console-label">PLAYER PROFILE</div>
-
-                                        <div className="console-avatar">
-                                            <div className="avatar-ring" />
-                                            <img src={ASSETS.photo} alt="Raúl Junquera" />
-
-                                            <span className="avatar-corner top-left" />
-                                            <span className="avatar-corner top-right" />
-                                            <span className="avatar-corner bottom-left" />
-                                            <span className="avatar-corner bottom-right" />
-                                        </div>
-
-                                        <div className="console-name">
-                                            <strong>RAÚL JUNQUERA</strong>
-                                            <span>DEVELOPER // CREATOR</span>
-                                        </div>
-
-                                        <div className="console-bars">
-                                            <div className="console-stat">
-                                                <span>CODE</span>
-                                                <div>
-                                                    <i style={{ width: '88%' }} />
-                                                </div>
-                                                <b>88</b>
-                                            </div>
-
-                                            <div className="console-stat">
-                                                <span>DESIGN</span>
-                                                <div>
-                                                    <i style={{ width: '76%' }} />
-                                                </div>
-                                                <b>76</b>
-                                            </div>
-
-                                            <div className="console-stat">
-                                                <span>GAME DEV</span>
-                                                <div>
-                                                    <i style={{ width: '82%' }} />
-                                                </div>
-                                                <b>82</b>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="floating-chip chip-react">
-                                    <span />
-                                    REACT
-                                </div>
-
-                                <div className="floating-chip chip-unity">
-                                    <span />
-                                    UNITY
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                )}
-
-                {tab === 'about' && (
-                    <section className="section">
-                        <div className="section-heading">
-                            <div className="eyebrow">
-                                <span />
-                                ABOUT // PLAYER DATA
-                            </div>
-
-                            <h2 className="h-section">{t.about.title}</h2>
-                        </div>
-
-                        <div className="about-layout">
-                            <div className="about-card">
-                                <div className="panel-label">MISSION_BRIEFING.TXT</div>
-
-                                <div className="about-paras">
-                                    {t.about.paragraphs.map((paragraph, index) => (
-                                        <p key={index}>{paragraph}</p>
-                                    ))}
-                                </div>
-
-                                <div className="about-terminal-line">
-                                    <span>›</span>
-                                    {isES
-                                        ? 'Construyendo experiencias digitales, una línea de código cada vez.'
-                                        : 'Building digital experiences, one line of code at a time.'}
-                                </div>
-                            </div>
-
-                            <div className="stats-grid">
-                                {t.about.stats.map((stat, index) => (
-                                    <div className="stat-card" key={index}>
-                                        <span className="stat-index">0{index + 1}</span>
-                                        <strong>{stat.num}</strong>
-                                        <small>{stat.label}</small>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-                )}
-
-                {tab === 'projects' && (
-                    <section className="section projects-section">
-                        <div className="section-heading">
-                            <div className="eyebrow">
-                                <span />
-                                {t.projects.eyebrow} // SELECT MISSION
-                            </div>
-
-                            <h2 className="h-section">{t.projects.title}</h2>
-                            <p className="lead">{t.projects.subtitle}</p>
-                        </div>
-
-                        <div className="project-toolbar">
-                            <div className="project-filters" role="tablist">
-                                {(['all', 'web', 'mobile', 'game'] as ProjectFilter[]).map(
-                                    (item) => (
-                                        <button
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={filter === item}
-                                            className={
-                                                filter === item ? 'filter-btn active' : 'filter-btn'
-                                            }
-                                            key={item}
-                                            onClick={() => setFilter(item)}
-                                        >
-                                            {t.projects.filters[item]}
-                                        </button>
-                                    ),
-                                )}
-                            </div>
-
-                            <span className="mission-count">
-                {String(filteredProjects.length).padStart(2, '0')}{' '}
-                                {isES ? 'MISIONES' : 'MISSIONS'}
-              </span>
-                        </div>
-
-                        <div className="mission-grid">
-                            {filteredProjects.map((project) => {
-                                const category = getProjectCategory(project)
-
-                                return (
-                                    <ProjectCard
-                                        key={project.n}
-                                        p={project}
-                                        cta={t.projects.detailsCta}
-                                        categoryLabel={t.projects.filters[category]}
-                                        onOpen={() => setOpenedProject(project)}
-                                    />
-                                )
-                            })}
-                        </div>
-
-                        {(filter === 'all' || filter === 'game') && (
-                            <div className="games-banner">
-                                <div className="games-banner-icon">
-                                    <GamepadIcon size={28} />
-                                </div>
-
-                                <div>
-                  <span className="panel-label">
-                    EXTRA CONTENT // GAME DEV
-                  </span>
-                                    <h3>{t.projects.games.title}</h3>
-                                    <p>{t.projects.games.subtitle}</p>
-                                </div>
-
-                                <div className="games-banner-actions">
-                                    <a
-                                        href={LINKS.itch}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="btn btn-ghost"
-                                    >
-                                        <GamepadIcon />
-                                        {t.projects.games.itchLabel}
-                                    </a>
-
-                                    <a
-                                        href={LINKS.vimeo}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="btn btn-ghost"
-                                    >
-                                        <VideoIcon />
-                                        {t.projects.games.portfolioLabel}
-                                    </a>
-                                </div>
-                            </div>
-                        )}
-                    </section>
-                )}
-
-                {tab === 'skills' && (
-                    <section className="section">
-                        <div className="section-heading">
-                            <div className="eyebrow">
-                                <span />
-                                LOADOUT // TECHNOLOGIES
-                            </div>
-
-                            <h2 className="h-section">{t.skills.title}</h2>
-                            <p className="lead">{t.skills.subtitle}</p>
-                        </div>
-
-                        <div className="skill-grid">
-                            {t.skills.groups.map((group, index) => {
-                                const progressValue = Math.min(94, 56 + group.items.length * 5)
-
-                                return (
-                                    <article className="skill-card" key={group.title}>
-                                        <div className="skill-card-top">
-                      <span className="skill-index">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-
-                                            <span className="skill-level">
-                        {isES ? 'NIVEL' : 'LEVEL'} {index + 2}
-                      </span>
-                                        </div>
-
-                                        <h3>{group.title}</h3>
-
-                                        <div className="skill-progress">
-                                            <span style={{ width: `${progressValue}%` }} />
-                                        </div>
-
-                                        <div className="chips">
-                                            {group.items.map((item) => (
-                                                <span className="chip" key={item}>
-                          {item}
-                        </span>
-                                            ))}
-                                        </div>
-                                    </article>
-                                )
-                            })}
-                        </div>
-                    </section>
-                )}
-
-                {tab === 'experience' && (
-                    <section className="section">
-                        <div className="section-heading">
-                            <div className="eyebrow">
-                                <span />
-                                PLAYER JOURNEY // EXPERIENCE
-                            </div>
-
-                            <h2 className="h-section">{t.experience.title}</h2>
-                        </div>
-
-                        <div className="experience-block">
-                            <div className="experience-title">
-                <span className="experience-icon">
-                  <BriefcaseIcon />
-                </span>
-                                <h3>{t.experience.workLabel}</h3>
-                            </div>
-
-                            <div className="timeline">
-                                {t.experience.work.map((experience, index) => (
-                                    <article className="timeline-item" key={index}>
-                                        <div className="timeline-marker">
-                                            <span />
-                                        </div>
-
-                                        <div className="timeline-content">
-                      <span className="timeline-year">
-                        {experience.year}
-                      </span>
-                                            <h3>{experience.role}</h3>
-                                            <strong>{experience.company}</strong>
-                                            <p>{experience.desc}</p>
-                                        </div>
-                                    </article>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="experience-block">
-                            <div className="experience-title">
-                <span className="experience-icon education">
-                  <GradCapIcon />
-                </span>
-                                <h3>{t.experience.eduLabel}</h3>
-                            </div>
-
-                            <div className="timeline">
-                                {t.experience.education.map((education, index) => (
-                                    <article className="timeline-item" key={index}>
-                                        <div className="timeline-marker education">
-                                            <span />
-                                        </div>
-
-                                        <div className="timeline-content">
-                      <span className="timeline-year">
-                        {education.year}
-                      </span>
-                                            <h3>{education.role}</h3>
-                                            <strong>{education.company}</strong>
-                                            <p>{education.desc}</p>
-                                        </div>
-                                    </article>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-                )}
-
-                {tab === 'contact' && (
-                    <section className="section contact-section">
-                        <div className="contact-panel">
-                            <div className="eyebrow">
-                                <span />
-                                CONTACT // NEW MISSION
-                            </div>
-
-                            <h2 className="h-contact">{t.contact.title}</h2>
-                            <p className="contact-lead">{t.contact.lead}</p>
-
-                            <div className="contact-actions">
-                                <a
-                                    href={`mailto:${LINKS.email}`}
-                                    className="btn btn-primary btn-primary-lg"
-                                >
-                                    <MailIcon size={19} />
-                                    {t.contact.emailLabel}
-                                </a>
-
-                                <CvDownload t={t} />
-                            </div>
-
-                            <div className="contact-divider">
-                                <span />
-                                {t.contact.connect}
-                                <span />
-                            </div>
-
-                            <div className="contact-socials">
-                                <a
-                                    href={LINKS.github}
-                                    aria-label="GitHub"
-                                    className="social social-lg"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    <GitHubIcon size={22} />
-                                </a>
-
-                                <a
-                                    href={LINKS.linkedin}
-                                    aria-label="LinkedIn"
-                                    className="social social-lg"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    <LinkedInIcon size={22} />
-                                </a>
-
-                                <a
-                                    href={`mailto:${LINKS.email}`}
-                                    aria-label="Email"
-                                    className="social social-lg"
-                                >
-                                    <MailIcon size={22} />
-                                </a>
-                            </div>
-                        </div>
-                    </section>
-                )}
-            </main>
-
-            {openedProject && (
-                <div
-                    className="modal-overlay"
-                    onClick={() => setOpenedProject(null)}
-                >
-                    <div
-                        className="modal"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="modal-title"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <button
-                            ref={modalCloseRef}
-                            type="button"
-                            className="modal-close"
-                            aria-label={isES ? 'Cerrar ventana' : 'Close window'}
-                            onClick={() => setOpenedProject(null)}
-                        >
-                            <CloseIcon />
-                        </button>
-
-                        <div className="modal-cover">
-                            {openedProject.cover ? (
-                                <img
-                                    src={openedProject.cover}
-                                    alt={openedProject.title}
-                                />
-                            ) : (
-                                <div className="project-placeholder">
-                                    <span className="placeholder-symbol">✦</span>
-                                    <span>NO PREVIEW</span>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="modal-body">
-                            <span className="modal-number">{openedProject.n}</span>
-
-                            <h2 id="modal-title" className="modal-title">
-                                {openedProject.title}
-                            </h2>
-
-                            <div className="tech-row modal-tech">
-                                {openedProject.tech.map((tech) => (
-                                    <span className="tech" key={tech}>
-                    {tech}
-                  </span>
-                                ))}
-                            </div>
-
-                            <div className="modal-section">
-                                <h3 className="modal-label">
-                                    {t.projects.aboutLabel}
-                                </h3>
-                                <p className="modal-about">
-                                    {openedProject.longDesc ?? openedProject.desc}
-                                </p>
-                            </div>
-
-                            {openedProject.features &&
-                                openedProject.features.length > 0 && (
-                                    <div className="modal-section">
-                                        <h3 className="modal-label">
-                                            {t.projects.featuresLabel}
-                                        </h3>
-
-                                        <div className="modal-features">
-                                            {openedProject.features.map((feature) => (
-                                                <div className="modal-feature" key={feature}>
-                          <span className="modal-feature-icon">
-                            <CheckIcon />
-                          </span>
-                                                    {feature}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                            {openedProject.gallery &&
-                                openedProject.gallery.length > 0 && (
-                                    <div className="modal-section">
-                                        <h3 className="modal-label">
-                                            {t.projects.galleryLabel}
-                                        </h3>
-
-                                        <div className="modal-gallery">
-                                            {openedProject.gallery.map((image, index) => (
-                                                <div className="modal-shot" key={image}>
-                                                    <img
-                                                        src={image}
-                                                        alt={`${openedProject.title} ${
-                                                            index + 1
-                                                        }`}
-                                                    />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                            {openedProject.video && (
-                                <div className="modal-section">
-                                    <h3 className="modal-label">
-                                        {t.projects.videoLabel}
-                                    </h3>
-
-                                    <div className="modal-video">
-                                        <video
-                                            src={openedProject.video}
-                                            poster={openedProject.cover}
-                                            controls
-                                        />
-                                    </div>
-                                </div>
-                            )}
-
-                            {(openedProject.links?.demo ||
-                                openedProject.links?.code ||
-                                openedProject.links?.project) && (
-                                <div className="modal-actions">
-                                    {openedProject.links.demo && (
-                                        <a
-                                            href={openedProject.links.demo}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="btn btn-primary"
-                                        >
-                                            <ExternalIcon />
-                                            {t.projects.demo}
-                                        </a>
-                                    )}
-
-                                    {openedProject.links.code && (
-                                        <a
-                                            href={openedProject.links.code}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="btn btn-ghost"
-                                        >
-                                            <CodeIcon />
-                                            {t.projects.code}
-                                        </a>
-                                    )}
-
-                                    {openedProject.links.project && (
-                                        <a
-                                            href={openedProject.links.project}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="btn btn-ghost"
-                                        >
-                                            <ArrowIcon />
-                                            {t.projects.project}
-                                        </a>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <footer>
-                <span>© {year} Raúl Junquera Abellán</span>
-                <span>PLAYER 01 // END OF TRANSMISSION</span>
-            </footer>
-        </div>
-    )
-}
-
-export default App

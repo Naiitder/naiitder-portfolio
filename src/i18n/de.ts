@@ -39,6 +39,8 @@ export const de: Messages = {
   expKicker: 'WERDEGANG',
   expTitle: 'Erfahrung',
   now: 'HEUTE',
+  expWork: 'Beruf',
+  expEdu: 'Ausbildung',
   workRoles: ['Softwareentwickler', 'Softwareentwickler · Praktikum'],
   eduRoles: [
     'Staatlich geprüfter Techniker für plattformübergreifende Anwendungsentwicklung',

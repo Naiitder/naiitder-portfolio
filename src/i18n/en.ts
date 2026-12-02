@@ -20,6 +20,8 @@ export interface Messages {
   expKicker: string
   expTitle: string
   now: string
+  expWork: string
+  expEdu: string
   workRoles: [string, string]
   eduRoles: [string, string]
   stackKicker: string
@@ -77,6 +79,8 @@ export const en: Messages = {
   expKicker: 'HISTORY',
   expTitle: 'Experience',
   now: 'PRESENT',
+  expWork: 'Work',
+  expEdu: 'Education',
   workRoles: ['Software Developer', 'Software Developer · Internship'],
   eduRoles: [
     'Higher Technician in Multiplatform Application Development',

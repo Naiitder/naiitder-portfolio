@@ -4,8 +4,8 @@ import { CV_FILES, EDUCATION, LINKS, NAME, PROJECTS, SKILLS, TONES, WORK, type L
 import { LOCALES, messages, type Locale } from './i18n'
 import type { StackScene } from './stackScene'
 
-/** Scroll distance, in px, that each project stays open in the Work index. */
-const STEP = 420
+/** Scroll distance, in px, that each project stays open in the Work index: about one screen. */
+const stepFor = (vh: number) => Math.max(480, Math.round(vh * 0.9))
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
@@ -20,23 +20,29 @@ function formatYearMonth({ y, m }: YearMonth, locale: Locale) {
 }
 
 /**
- * Geometry of the scroll-driven project index. The list sits in a taller track and drifts down while
- * the page scrolls, so every project gets STEP px of scroll. Open panels have a fixed height, so the
- * list is the same height whichever project is open and nothing below it ever jumps.
+ * Geometry of the scroll-driven project index. The list is sticky inside a taller track, so it stays
+ * pinned while the page scrolls and every project gets one step of scroll. Open panels have a fixed
+ * height, so the list is the same height whichever project is open and nothing below it ever jumps.
  */
 function listGeometry(list: HTMLElement, vh: number) {
   const items = list.querySelectorAll<HTMLElement>('.pitem')
-  let head = 0
+  const rows: number[] = []
   let panel = 0
   items.forEach((it) => {
-    head += it.querySelector<HTMLElement>('.prow')!.offsetHeight + 1
+    rows.push(it.querySelector<HTMLElement>('.prow')!.offsetHeight + 1)
     panel = Math.max(panel, it.querySelector<HTMLElement>('.pinner')!.offsetHeight)
   })
   const n = items.length
-  const h = head + panel
-  const pad = Math.round(vh * 0.35)
-  const range = Math.max(n * STEP, h + pad)
-  return { n, pad, range, extra: range - h - pad }
+  const height = rows.reduce((a, b) => a + b, 1) + panel
+  const fits = height <= vh - 32
+  // pinned position of the list: centred when it fits; otherwise it slides so the open project is in view
+  const base = fits ? Math.round((vh - height) / 2) : 16
+  const topFor = (i: number) => {
+    if (fits || i < 0) return base
+    const centre = rows.slice(0, i + 1).reduce((a, b) => a + b, 1) + panel / 2
+    return Math.round(clamp(vh / 2 - centre, vh - height - 16, 16))
+  }
+  return { n, height, step: stepFor(vh), base, topFor }
 }
 
 function tilt(e: ReactPointerEvent<HTMLElement>) {
@@ -79,7 +85,6 @@ export default function Portfolio({ locale }: { locale: Locale }) {
   const workRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
-  const markRef = useRef<HTMLDivElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<StackScene | null>(null)
 
@@ -124,17 +129,22 @@ export default function Portfolio({ locale }: { locale: Locale }) {
     return () => io.disconnect()
   }, [])
 
-  // deep link: /en#contact
+  // deep link: /en#contact. Wait two frames so the animation loop has sized the project track first.
   useEffect(() => {
     const id = location.hash.slice(1)
-    if (id) document.getElementById(id)?.scrollIntoView()
+    if (!id) return
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }))
+    })
+    return () => cancelAnimationFrame(raf)
   }, [])
 
   // one animation loop for parallax, the 3D scene, the project index and the hover preview
   useEffect(() => {
     const ptr = { x: 0, y: 0, cx: -9999, cy: -9999 }
     const prev = { x: 0, y: 0 }
-    let lastExtra = -1
+    let lastLayout = ''
+    let lastTop = NaN
     const onPointer = (e: PointerEvent) => {
       ptr.x = (e.clientX / innerWidth - 0.5) * 2
       ptr.y = (e.clientY / innerHeight - 0.5) * 2
@@ -181,14 +191,25 @@ export default function Portfolio({ locale }: { locale: Locale }) {
       const track = trackRef.current
       if (list && track) {
         const g = listGeometry(list, vh)
-        if (g.extra !== lastExtra) {
-          lastExtra = g.extra
-          track.style.paddingBottom = `${g.extra}px`
+        const layout = `${g.n}|${g.height}|${g.step}|${g.base}`
+        if (layout !== lastLayout) {
+          lastLayout = layout
+          // a sticky child only travels inside its parent's content box, so grow the track with height
+          track.style.minHeight = `${g.height + (g.n - 1) * g.step}px`
+          // one scroll-snap point per project: scrolled there, the list is pinned with that project open
+          track.querySelectorAll<HTMLElement>('.track__mark').forEach((m, i) => {
+            m.style.top = `${i * g.step}px`
+            m.style.scrollMarginTop = `${g.base}px`
+          })
         }
-        const pos = (vh / 2 - track.getBoundingClientRect().top + g.pad) / g.range
-        list.style.transform = `translate3d(0,${Math.round(clamp(pos, 0, 1) * g.extra)}px,0)`
-        // above the list everything is closed; past the end the last one stays open
-        const idx = pos < 0 ? -1 : Math.min(g.n - 1, Math.floor(pos * g.n))
+        const s = g.base - track.getBoundingClientRect().top
+        // until the list is nearly pinned everything is closed; past the end the last one stays open
+        const idx = s < -g.step / 2 ? -1 : clamp(Math.round(s / g.step), 0, g.n - 1)
+        const top = g.topFor(idx)
+        if (top !== lastTop) {
+          lastTop = top
+          list.style.top = `${top}px`
+        }
         if (idx !== activeRef.current) {
           activeRef.current = idx
           setActive(idx)
@@ -228,14 +249,10 @@ export default function Portfolio({ locale }: { locale: Locale }) {
     }
   }, [])
 
-  // clicking a row scrolls so the middle of the screen lands in that project's zone
+  // clicking a row scrolls to that project's snap point
   const goToProject = (i: number) => {
-    const list = listRef.current
-    const mark = markRef.current
-    if (!list || !mark) return
-    const g = listGeometry(list, innerHeight)
-    mark.style.top = `${Math.round(((i + 0.5) * g.range) / g.n - g.pad)}px`
-    mark.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' })
+    const mark = trackRef.current?.querySelectorAll<HTMLElement>('.track__mark')[i]
+    mark?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
   }
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -356,7 +373,9 @@ export default function Portfolio({ locale }: { locale: Locale }) {
             </div>
 
             <div ref={trackRef} className="track">
-              <div ref={markRef} className="track__mark" aria-hidden="true" />
+              {PROJECTS.map((p) => (
+                <div key={p.id} className="track__mark" aria-hidden="true" />
+              ))}
               <ol ref={listRef} className="plist">
                 {PROJECTS.map((p, i) => {
                   const open = active === i
@@ -462,28 +481,38 @@ export default function Portfolio({ locale }: { locale: Locale }) {
               <span className="kicker mono">02 / {t.expKicker}</span>
               <h2>{t.expTitle}</h2>
             </div>
-            <ol className="timeline">
-              {WORK.map((w, i) => (
-                <li key={i} className="reveal timeline__item">
-                  <span aria-hidden="true" className={`timeline__dot${w.to ? '' : ' timeline__dot--now pulse'}`} />
-                  <span className="mono timeline__date">
-                    {formatYearMonth(w.from, locale)} — {w.to ? formatYearMonth(w.to, locale) : t.now}
-                  </span>
-                  <h3>{t.workRoles[i]}</h3>
-                  <span className="timeline__org timeline__org--work">{w.org}</span>
-                </li>
-              ))}
-              {EDUCATION.map((ed, i) => (
-                <li key={ed.org} className="reveal timeline__item">
-                  <span aria-hidden="true" className="timeline__dot" />
-                  <span className="mono timeline__date">
-                    {ed.from} — {ed.to}
-                  </span>
-                  <h3>{t.eduRoles[i]}</h3>
-                  <span className="timeline__org">{ed.org}</span>
-                </li>
-              ))}
-            </ol>
+            <div className="exp">
+              <div className="exp__group">
+                <h3 className="reveal mono exp__label">{t.expWork}</h3>
+                <ol className="timeline">
+                  {WORK.map((w, i) => (
+                    <li key={i} className="reveal timeline__item">
+                      <span aria-hidden="true" className={`timeline__dot${w.to ? '' : ' timeline__dot--now pulse'}`} />
+                      <span className="mono timeline__date">
+                        {formatYearMonth(w.from, locale)} — {w.to ? formatYearMonth(w.to, locale) : t.now}
+                      </span>
+                      <h4>{t.workRoles[i]}</h4>
+                      <span className="timeline__org timeline__org--work">{w.org}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="exp__group">
+                <h3 className="reveal mono exp__label">{t.expEdu}</h3>
+                <ol className="timeline">
+                  {EDUCATION.map((ed, i) => (
+                    <li key={ed.org} className="reveal timeline__item">
+                      <span aria-hidden="true" className="timeline__dot" />
+                      <span className="mono timeline__date">
+                        {ed.from} — {ed.to}
+                      </span>
+                      <h4>{t.eduRoles[i]}</h4>
+                      <span className="timeline__org">{ed.org}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </section>
 
           {/* STACK */}

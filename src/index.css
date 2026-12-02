@@ -22,7 +22,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
 body {
   margin: 0;
   background: var(--bg);
@@ -35,7 +35,7 @@ a { color: var(--blue); }
 a:hover { color: #b5d4ff; }
 input, textarea, button { font: inherit; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-h1, h2, h3 { margin: 0; }
+h1, h2, h3, h4 { margin: 0; }
 
 .mono { font-family: var(--mono); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -154,7 +154,7 @@ main, .header, .footer { position: relative; z-index: 1; }
 .anno__tech { font-size: 11px; color: var(--muted-2); }
 
 /* ---------- Sections ---------- */
-.section { position: relative; padding-top: 120px; padding-bottom: 80px; }
+.section { position: relative; padding-top: 120px; padding-bottom: 80px; scroll-snap-align: start; scroll-snap-stop: always; }
 .section--col { display: flex; flex-direction: column; gap: 48px; }
 .section--split { display: flex; flex-wrap: wrap; gap: 48px; }
 .section--last { padding-bottom: 120px; }
@@ -202,8 +202,8 @@ main, .header, .footer { position: relative; z-index: 1; }
 
 /* ---------- Work: scroll-driven project index ---------- */
 .track { position: relative; }
-.track__mark { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
-.plist { position: relative; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); will-change: transform; }
+.track__mark { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; scroll-snap-stop: always; }
+.plist { position: sticky; top: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); transition: top 0.5s var(--ease); }
 .pitem { border-bottom: 1px solid var(--line); }
 .prow {
   width: 100%;
@@ -291,10 +291,14 @@ main, .header, .footer { position: relative; z-index: 1; }
 @media (hover: none) { .preview { display: none; } }
 
 /* ---------- Experience ---------- */
-.timeline { position: relative; flex: 2 1 560px; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-left: 1px solid var(--line-2); }
-.timeline__item { position: relative; padding: 0 0 36px 28px; display: flex; flex-direction: column; gap: 6px; }
+/* Experience: work and education as two separate timelines; each entry is a scroll stop */
+.exp { flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 96px; }
+.exp__group { display: flex; flex-direction: column; gap: 32px; }
+.exp__label { font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.timeline { position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-left: 1px solid var(--line-2); }
+.timeline__item { position: relative; padding: 0 0 72px 28px; scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; gap: 6px; }
 .timeline__item:last-child { padding-bottom: 0; }
-.timeline__item h3 { font-size: 20px; font-weight: 600; }
+.timeline__item h4 { font-size: 20px; font-weight: 600; }
 .timeline__dot { position: absolute; left: -6px; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--line-3); }
 .timeline__dot--now { background: var(--green); }
 .timeline__date { font-size: 12px; color: var(--muted); }
@@ -378,5 +382,5 @@ main, .header, .footer { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .pulse { animation: none; }
-  .btn, .tilt, .js-reveal .reveal, .prow, .pname, .parrow, .ppanel, .pinner, .preview, .anno { transition: none; }
+  .btn, .tilt, .js-reveal .reveal, .prow, .pname, .parrow, .ppanel, .pinner, .plist, .preview, .anno { transition: none; }
 }

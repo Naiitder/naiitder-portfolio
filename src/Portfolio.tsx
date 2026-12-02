@@ -278,7 +278,7 @@ export default function Portfolio({ locale }: { locale: Locale }) {
       <title>{t.meta.title}</title>
       <meta name="description" content={t.meta.description} />
       {LOCALES.map((l) => (
-        <link key={l} rel="alternate" hrefLang={l} href={`${origin}/${l}`} />
+        <link key={l} rel="alternate" hrefLang={l} href={`${origin}${import.meta.env.BASE_URL}${l}`} />
       ))}
 
       <div ref={rootRef} className="page">

@@ -11,8 +11,8 @@ export const LINKS = {
 
 // No German CV yet: German visitors get the English one.
 export const CV_FILES: Record<Locale, string> = {
-  en: '/docs/curriculum_raul_junquera_en.pdf',
-  de: '/docs/curriculum_raul_junquera_en.pdf',
+  en: `${import.meta.env.BASE_URL}docs/curriculum_raul_junquera_en.pdf`,
+  de: `${import.meta.env.BASE_URL}docs/curriculum_raul_junquera_en.pdf`,
 }
 
 /** The three layers of the hero scene; also used as accent tones across the page. */
@@ -38,7 +38,7 @@ export const PROJECTS: Project[] = [
     kind: 'app3d',
     tone: TONES.client,
     stack: ['React', 'TypeScript', 'Babylon.js'],
-    image: '/images/carpentry-project-BG.png',
+    image: `${import.meta.env.BASE_URL}images/carpentry-project-BG.png`,
     live: 'https://ardis-wood3d.vercel.app/',
   },
   { id: 'aszen', name: 'Aszen', kind: 'mobile', tone: TONES.data, stack: ['Flutter', 'Dart'] },

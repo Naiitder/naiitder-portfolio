@@ -118,6 +118,8 @@ main, .header, .footer { position: relative; z-index: 1; }
   gap: 32px;
 }
 .hero__text { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.hero__id { display: flex; align-items: center; gap: 16px; }
+.avatar { width: 64px; height: 64px; flex: none; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-2); box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--line); }
 .status { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; }
 .hero__title {

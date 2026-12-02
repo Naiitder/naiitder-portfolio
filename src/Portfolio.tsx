@@ -317,9 +317,12 @@ export default function Portfolio({ locale }: { locale: Locale }) {
           {/* HERO: text left, 3D scene in its own column right */}
           <section id="top" ref={heroRef} className="hero wrap">
             <div data-speed="-0.12" className="hero__text">
-              <div className="status mono">
-                <span className="pulse dot" style={{ background: TONES.data }} />
-                {t.status}
+              <div className="hero__id">
+                <img src="/images/avatar.webp" alt={NAME} width={64} height={64} className="avatar" />
+                <div className="status mono">
+                  <span className="pulse dot" style={{ background: TONES.data }} />
+                  {t.status}
+                </div>
               </div>
               <h1 className="hero__title">
                 {NAME.split(' ').slice(0, 2).join(' ')}

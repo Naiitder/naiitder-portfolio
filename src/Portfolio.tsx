@@ -1,318 +1,242 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CV_FILES, EDUCATION, LINKS, NAME, PARTICLE_COUNT, PROJECTS, ROLE, SKILLS, WORK, projectName, type YearMonth } from './data'
-import { LOCALES, messages, type Locale, type Messages } from './i18n'
-import type { FieldInput } from './particleField'
-import ProjectModal from './ProjectModal'
-import { blip, setSoundEnabled, unlockAudio } from './sound'
+import { CV_FILES, EDUCATION, LINKS, NAME, PROJECTS, SKILLS, TONES, WORK, type Layer, type YearMonth } from './data'
+import { LOCALES, messages, type Locale } from './i18n'
+import type { StackScene } from './stackScene'
 
-const IDS = ['home', 'projects', 'experience', 'skills', 'contact'] as const
-const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'].join()
-const SCRAMBLE_CHARS = '!<>-_/[]{}=+*^?#ABCDEFXZ0123456789'
+/** Scroll distance, in px, that each project stays open in the Work index. */
+const STEP = 420
+
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+const pad2 = (n: number) => String(n).padStart(2, '0')
 
-/** Text that decodes from random glyphs into `final`. */
-function useScramble(final: string, dur: number, delay: number) {
-  const [text, setText] = useState(final)
-  useEffect(() => {
-    if (reducedMotion()) return
-    let raf = 0
-    const timer = setTimeout(() => {
-      const t0 = performance.now()
-      const step = () => {
-        const k = Math.min(1, (performance.now() - t0) / dur)
-        const n = Math.floor(final.length * k)
-        let s = final.slice(0, n)
-        for (let i = n; i < final.length; i++) s += final[i] === ' ' ? ' ' : SCRAMBLE_CHARS[(Math.random() * SCRAMBLE_CHARS.length) | 0]
-        setText(s)
-        if (k < 1) raf = requestAnimationFrame(step)
-      }
-      step()
-    }, delay)
-    return () => {
-      clearTimeout(timer)
-      cancelAnimationFrame(raf)
-    }
-  }, [final, dur, delay])
-  return text
-}
+const SNIPPET_API = "export async function getProjects() {\n  const res = await fetch('/api/projects')\n  return res.json()\n}"
+const SNIPPET_SQL = 'SELECT name, stack\nFROM projects\nWHERE featured = true;'
 
 function formatYearMonth({ y, m }: YearMonth, locale: Locale) {
   const month = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(y, m, 1))
-  return `${y} ${month.replace('.', '').toUpperCase()}`
+  return `${month.replace('.', '').toUpperCase()} ${y}`
 }
 
-function formatTenure(from: YearMonth, now: Date, t: Messages, locale: Locale) {
-  const months = (now.getFullYear() - from.y) * 12 + (now.getMonth() - from.m)
-  const plural = new Intl.PluralRules(locale)
-  const part = (n: number, forms: { one: string; other: string }) =>
-    n ? `${n} ${plural.select(n) === 'one' ? forms.one : forms.other}` : ''
-  return [part(Math.floor(months / 12), t.y), part(months % 12, t.m)].filter(Boolean).join(' ').toUpperCase()
+/**
+ * Geometry of the scroll-driven project index. The list sits in a taller track and drifts down while
+ * the page scrolls, so every project gets STEP px of scroll. Open panels have a fixed height, so the
+ * list is the same height whichever project is open and nothing below it ever jumps.
+ */
+function listGeometry(list: HTMLElement, vh: number) {
+  const items = list.querySelectorAll<HTMLElement>('.pitem')
+  let head = 0
+  let panel = 0
+  items.forEach((it) => {
+    head += it.querySelector<HTMLElement>('.prow')!.offsetHeight + 1
+    panel = Math.max(panel, it.querySelector<HTMLElement>('.pinner')!.offsetHeight)
+  })
+  const n = items.length
+  const h = head + panel
+  const pad = Math.round(vh * 0.35)
+  const range = Math.max(n * STEP, h + pad)
+  return { n, pad, range, extra: range - h - pad }
 }
 
-function scrollToSection(id: string) {
-  const el = document.getElementById(id)
-  if (el) scrollTo({ top: el.offsetTop - (id === 'home' ? 0 : 20), behavior: reducedMotion() ? 'auto' : 'smooth' })
-}
-
-const goTo = (id: string) => (e: MouseEvent) => {
-  e.preventDefault()
-  scrollToSection(id)
-}
-
-function tilt(e: MouseEvent<HTMLElement>) {
-  if (reducedMotion()) return
+function tilt(e: ReactPointerEvent<HTMLElement>) {
   const el = e.currentTarget
   const r = el.getBoundingClientRect()
-  const x = (e.clientX - r.left) / r.width - 0.5
-  const y = (e.clientY - r.top) / r.height - 0.5
-  el.style.transition = 'transform .08s linear, border-color .25s'
-  el.style.transform = `perspective(900px) rotateX(${(-y * 12).toFixed(2)}deg) rotateY(${(x * 14).toFixed(2)}deg) scale(1.02)`
-  const g = el.querySelector<HTMLElement>('[data-glare]')
-  if (g) {
-    g.style.opacity = '1'
-    g.style.background = `radial-gradient(circle at ${(x + 0.5) * 100}% ${(y + 0.5) * 100}%, oklch(var(--c) / 0.18), transparent 55%)`
-  }
+  const x = (e.clientX - r.left) / r.width
+  const y = (e.clientY - r.top) / r.height
+  el.style.setProperty('--gx', `${x * 100}%`)
+  el.style.setProperty('--gy', `${y * 100}%`)
+  if (!reducedMotion()) el.style.transform = `perspective(1000px) rotateX(${(0.5 - y) * 5}deg) rotateY(${(x - 0.5) * 7}deg) translateY(-4px)`
 }
+const untilt = (e: ReactPointerEvent<HTMLElement>) => {
+  e.currentTarget.style.transform = ''
+}
+const tiltProps = { onPointerMove: tilt, onPointerLeave: untilt }
 
-function untilt(e: MouseEvent<HTMLElement>) {
-  const el = e.currentTarget
-  el.style.transition = 'transform .5s cubic-bezier(.2,.7,.2,1), border-color .25s'
-  el.style.transform = ''
-  const g = el.querySelector<HTMLElement>('[data-glare]')
-  if (g) g.style.opacity = '0'
+function Placeholder({ label }: { label: string }) {
+  return (
+    <div className="shot shot--empty">
+      <span className="mono">{label}</span>
+    </div>
+  )
 }
 
 export default function Portfolio({ locale }: { locale: Locale }) {
   const t = messages[locale]
-  const [active, setActive] = useState(0)
-  const [sound, setSound] = useState(true)
-  const [god, setGod] = useState(false)
-  const [toast, setToast] = useState<'on' | 'off' | null>(null)
-  const [modal, setModal] = useState<number | null>(null)
+
+  const [focusLayer, setFocusLayer] = useState<Layer | null>(null)
+  const [hoverLayer, setHoverLayer] = useState<Layer | null>(null)
+  const [active, setActive] = useState(-1)
+  const [hoverProject, setHoverProject] = useState<number | null>(null)
+  const [filter, setFilter] = useState<Layer | 'all'>('all')
   const [sent, setSent] = useState(false)
-  const [now] = useState(() => new Date())
-  const name = useScramble(NAME, 1100, 0)
-  const role = useScramble(ROLE, 700, 500)
 
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const xpRef = useRef<HTMLDivElement>(null)
-  const xpTxtRef = useRef<HTMLSpanElement>(null)
-  const ringRef = useRef<HTMLDivElement>(null)
-  const dotRef = useRef<HTMLDivElement>(null)
-  const coordRef = useRef<HTMLSpanElement>(null)
-  const mainRef = useRef<HTMLElement>(null)
-  const field = useRef<FieldInput>({ p: 0, nx: 0, ny: 0, mouseIn: false, god: false, still: false })
-  const paintRef = useRef<((god: boolean) => void) | null>(null)
-  const modalRef = useRef<number | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const annoRef = useRef<HTMLDivElement>(null)
+  const workRef = useRef<HTMLElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  const markRef = useRef<HTMLDivElement>(null)
+  const previewRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<StackScene | null>(null)
 
-  useEffect(() => setSoundEnabled(sound), [sound])
+  // values the animation loop reads without restarting
+  const activeRef = useRef(active)
+  const hoverProjectRef = useRef(hoverProject)
+  activeRef.current = active
+  hoverProjectRef.current = hoverProject
+
+  // three.js scene, loaded lazily so the rest of the page paints first
   useEffect(() => {
-    modalRef.current = modal
-  }, [modal])
-  useEffect(() => {
-    field.current.god = god
-    paintRef.current?.(god)
-  }, [god])
-
-  const stepModal = useCallback((d: number) => {
-    setModal((m) => (m === null ? m : (m + d + PROJECTS.length) % PROJECTS.length))
-    blip(900, 0.05, 'square', 0.02)
-  }, [])
-  const closeModal = useCallback(() => setModal(null), [])
-  const openModal = (i: number) => {
-    setModal(i)
-    blip(660, 0.14, 'triangle', 0.04)
-  }
-
-  // Three.js background, loaded as a separate chunk so content paints first.
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    field.current.still = reducedMotion()
-    const count = innerWidth < 700 ? PARTICLE_COUNT / 2 : PARTICLE_COUNT
-    let disposed = false
-    let dispose: (() => void) | undefined
-    import('./particleField')
-      .then(({ createParticleField }) => {
-        if (disposed) return
-        const handle = createParticleField(canvas, field.current, count)
-        paintRef.current = handle.paint
-        dispose = handle.dispose
-      })
-      .catch(() => {
-        // No WebGL: page works without the background.
-      })
-    return () => {
-      disposed = true
-      paintRef.current = null
-      dispose?.()
-    }
-  }, [])
-
-  // Scroll-driven effects: XP bar, active section, parallax, hero fade.
-  useEffect(() => {
-    let current = 0
-    const speedEls = document.querySelectorAll<HTMLElement>('[data-speed]')
-    const fadeEls = document.querySelectorAll<HTMLElement>('[data-fade]')
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - innerHeight
-      const p = max > 0 ? Math.min(1, scrollY / max) : 0
-      field.current.p = p
-      if (xpRef.current) xpRef.current.style.width = (p * 100).toFixed(1) + '%'
-      if (xpTxtRef.current) xpTxtRef.current.textContent = String(Math.round(p * 100)).padStart(2, '0') + '%'
-      let a = 0
-      IDS.forEach((id, i) => {
-        const el = document.getElementById(id)
-        if (el && el.getBoundingClientRect().top < innerHeight * 0.45) a = i
-      })
-      if (a !== current) {
-        current = a
-        setActive(a)
-        blip(300 + a * 120, 0.12, 'sine', 0.03)
-      }
-      if (!reducedMotion()) {
-        speedEls.forEach((el) => {
-          const r = el.parentElement!.getBoundingClientRect()
-          const c = r.top + r.height / 2 - innerHeight / 2
-          el.style.transform = `translate3d(0,${(-c * parseFloat(el.dataset.speed!)).toFixed(1)}px,0)`
+    let dead = false
+    let scene: StackScene | null = null
+    import('./stackScene').then(({ createStackScene }) => {
+      if (dead || !hostRef.current) return
+      try {
+        scene = createStackScene(hostRef.current, {
+          onPick: (k) => setFocusLayer((prev) => (k && prev !== k ? k : null)),
+          onHover: setHoverLayer,
         })
+        sceneRef.current = scene
+      } catch {
+        // No WebGL: the hero keeps its text column and an empty scene box.
       }
-      const f = Math.max(0, 1 - scrollY / (innerHeight * 0.7))
-      fadeEls.forEach((el) => (el.style.opacity = String(f)))
-      if (canvasRef.current) canvasRef.current.style.opacity = String(1 - 0.7 * Math.min(1, scrollY / innerHeight))
-    }
-    addEventListener('scroll', onScroll, { passive: true })
-    addEventListener('resize', onScroll)
-    onScroll()
+    })
     return () => {
-      removeEventListener('scroll', onScroll)
-      removeEventListener('resize', onScroll)
+      dead = true
+      scene?.dispose()
+      sceneRef.current = null
     }
   }, [])
 
-  // Pointer, custom cursor, hover/click blips, keyboard (modal + Konami).
+  useEffect(() => sceneRef.current?.setFocus(focusLayer), [focusLayer])
+
+  // reveal on enter, reset on leave, so it replays in both scroll directions
   useEffect(() => {
-    let mx = innerWidth / 2
-    let my = innerHeight / 2
-    let lastHover: Element | null = null
-    let keys: string[] = []
-    let toastTimer = 0
-    let cursorRaf = 0
-
-    const onMove = (e: PointerEvent) => {
-      mx = e.clientX
-      my = e.clientY
-      field.current.mouseIn = true
-      field.current.nx = (e.clientX / innerWidth) * 2 - 1
-      field.current.ny = -(e.clientY / innerHeight) * 2 + 1
-      if (dotRef.current) dotRef.current.style.transform = `translate(${mx}px,${my}px)`
-      if (coordRef.current) coordRef.current.textContent = `X${String(mx).padStart(4, '0')} Y${String(my).padStart(4, '0')}`
-    }
-    const onLeave = () => {
-      field.current.mouseIn = false
-    }
-    const onOver = (e: Event) => {
-      const target = (e.target as Element).closest?.('a,button,input,textarea,[data-hover]') ?? null
-      const r = ringRef.current
-      if (r) {
-        const s = target ? 56 : 34
-        r.style.width = r.style.height = s + 'px'
-        r.style.margin = `${-s / 2}px 0 0 ${-s / 2}px`
-        r.style.borderColor = target ? 'oklch(var(--a))' : 'oklch(var(--c))'
-      }
-      if (target && target !== lastHover && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') blip(1200, 0.03, 'square', 0.015)
-      lastHover = target
-    }
-    const onClick = (e: Event) => {
-      if ((e.target as Element).closest?.('a,button')) blip(520, 0.09, 'triangle', 0.05)
-    }
-    const toggleGod = () => {
-      const g = !field.current.god
-      setGod(g)
-      setToast(g ? 'on' : 'off')
-      ;[523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.15, 'square', 0.035), i * 80))
-      clearTimeout(toastTimer)
-      toastTimer = setTimeout(() => setToast(null), 2600)
-    }
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      unlockAudio()
-      if (modalRef.current !== null) {
-        if (e.key === 'Escape') setModal(null)
-        else if (e.key === 'ArrowRight') stepModal(1)
-        else if (e.key === 'ArrowLeft') stepModal(-1)
-      }
-      keys = [...keys, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10)
-      if (keys.join() === KONAMI) {
-        keys = []
-        toggleGod()
-      }
-    }
-
-    document.addEventListener('pointerdown', unlockAudio)
-    addEventListener('pointermove', onMove)
-    document.documentElement.addEventListener('pointerleave', onLeave)
-    document.addEventListener('mouseover', onOver)
-    document.addEventListener('click', onClick)
-    addEventListener('keydown', onKey)
-
-    const fine = matchMedia('(pointer:fine)').matches
-    if (fine) {
-      document.body.classList.add('custom-cursor')
-      let rx = mx
-      let ry = my
-      const loop = () => {
-        rx += (mx - rx) * 0.18
-        ry += (my - ry) * 0.18
-        if (ringRef.current) ringRef.current.style.transform = `translate(${rx}px,${ry}px) rotate(45deg)`
-        cursorRaf = requestAnimationFrame(loop)
-      }
-      loop()
-    }
-
-    return () => {
-      document.removeEventListener('pointerdown', unlockAudio)
-      removeEventListener('pointermove', onMove)
-      document.documentElement.removeEventListener('pointerleave', onLeave)
-      document.removeEventListener('mouseover', onOver)
-      document.removeEventListener('click', onClick)
-      removeEventListener('keydown', onKey)
-      document.body.classList.remove('custom-cursor')
-      cancelAnimationFrame(cursorRaf)
-      clearTimeout(toastTimer)
-    }
-  }, [stepModal])
-
-  // Reveal-on-scroll. Elements stay visible when motion is reduced.
-  useEffect(() => {
-    const root = mainRef.current
-    if (!root || reducedMotion()) return
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((en) => {
-          if (!en.isIntersecting) return
-          const el = en.target as HTMLElement
-          el.style.opacity = '1'
-          el.style.transform = 'none'
-          io.unobserve(el)
-        }),
-      { threshold: 0.12 },
-    )
-    root.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el, i) => {
-      if (el.getBoundingClientRect().top < innerHeight) return // already on screen
-      el.style.opacity = '0'
-      el.style.transform = 'translateY(40px)'
-      el.style.transition = `opacity .8s ease ${(i % 3) * 0.08}s, transform .8s cubic-bezier(.2,.7,.2,1) ${(i % 3) * 0.08}s`
-      io.observe(el)
-    })
+    const root = rootRef.current
+    if (!root || !('IntersectionObserver' in window)) return
+    root.classList.add('js-reveal')
+    const io = new IntersectionObserver((es) => es.forEach((en) => en.target.classList.toggle('in', en.isIntersecting)), { threshold: 0.08 })
+    root.querySelectorAll('.reveal').forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [])
 
-  // Deep link like /es#projects.
+  // deep link: /en#contact
   useEffect(() => {
     const id = location.hash.slice(1)
-    if (id) scrollToSection(id)
+    if (id) document.getElementById(id)?.scrollIntoView()
   }, [])
+
+  // one animation loop for parallax, the 3D scene, the project index and the hover preview
+  useEffect(() => {
+    const ptr = { x: 0, y: 0, cx: -9999, cy: -9999 }
+    const prev = { x: 0, y: 0 }
+    let lastExtra = -1
+    const onPointer = (e: PointerEvent) => {
+      ptr.x = (e.clientX / innerWidth - 0.5) * 2
+      ptr.y = (e.clientY / innerHeight - 0.5) * 2
+      ptr.cx = e.clientX
+      ptr.cy = e.clientY
+    }
+    addEventListener('pointermove', onPointer, { passive: true })
+
+    const tick = (now: number) => {
+      const k = reducedMotion() ? 0 : 1
+      const vh = innerHeight
+      const root = rootRef.current
+      if (!root) return
+
+      // DOM parallax: offset by the parent's distance from the viewport centre
+      root.querySelectorAll<HTMLElement>('[data-speed]').forEach((el) => {
+        const sp = Number(el.dataset.speed) || 0
+        const r = el.parentElement!.getBoundingClientRect()
+        const c = r.top + r.height / 2 - vh / 2
+        el.style.transform = `translate3d(${ptr.x * sp * -30 * k}px,${c * sp * k}px,0)`
+      })
+      const top = root.getBoundingClientRect().top
+      if (gridRef.current) gridRef.current.style.backgroundPosition = `${ptr.x * -10 * k}px ${-top * 0.5 * k + ptr.y * -10 * k}px`
+
+      // hero scene + annotation card next to the active layer
+      const hr = heroRef.current?.getBoundingClientRect()
+      const progress = hr ? clamp(-hr.top / (hr.height || 1), 0, 1) : 0
+      const scene = sceneRef.current
+      const anno = annoRef.current
+      if (scene && hr && hr.bottom > 0) {
+        const a = scene.frame(now, { px: ptr.x, py: ptr.y, progress, strength: k })
+        if (anno) {
+          if (a) {
+            const left = a.x + 18 + 250 > a.w ? a.x - 268 : a.x + 18
+            const topA = clamp(a.y - 60, 0, a.h - 150)
+            anno.style.transform = `translate(${Math.max(0, left)}px,${topA}px)`
+            anno.style.opacity = '1'
+          } else anno.style.opacity = '0'
+        }
+      }
+
+      // project index: the scroll position picks the open project
+      const list = listRef.current
+      const track = trackRef.current
+      if (list && track) {
+        const g = listGeometry(list, vh)
+        if (g.extra !== lastExtra) {
+          lastExtra = g.extra
+          track.style.paddingBottom = `${g.extra}px`
+        }
+        const pos = (vh / 2 - track.getBoundingClientRect().top + g.pad) / g.range
+        list.style.transform = `translate3d(0,${Math.round(clamp(pos, 0, 1) * g.extra)}px,0)`
+        // above the list everything is closed; past the end the last one stays open
+        const idx = pos < 0 ? -1 : Math.min(g.n - 1, Math.floor(pos * g.n))
+        if (idx !== activeRef.current) {
+          activeRef.current = idx
+          setActive(idx)
+        }
+      }
+
+      // cursor-following preview for closed projects
+      const preview = previewRef.current
+      const work = workRef.current
+      if (preview && work) {
+        const wr = work.getBoundingClientRect()
+        const tx = ptr.cx - wr.left + 24
+        const ty = ptr.cy - wr.top - 105
+        prev.x += (tx - prev.x) * 0.18
+        prev.y += (ty - prev.y) * 0.18
+        const rot = clamp((tx - prev.x) * 0.04, -6, 6) * k
+        preview.style.transform = `translate(${prev.x}px,${prev.y}px) rotate(${rot}deg)`
+        const hp = hoverProjectRef.current
+        preview.style.opacity = hp !== null && hp !== activeRef.current ? '1' : '0'
+      }
+    }
+
+    let raf = 0
+    // reschedule first, so one bad frame never stops the loop
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop)
+      try {
+        tick(now)
+      } catch (err) {
+        console.error(err)
+      }
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      cancelAnimationFrame(raf)
+      removeEventListener('pointermove', onPointer)
+    }
+  }, [])
+
+  // clicking a row scrolls so the middle of the screen lands in that project's zone
+  const goToProject = (i: number) => {
+    const list = listRef.current
+    const mark = markRef.current
+    if (!list || !mark) return
+    const g = listGeometry(list, innerHeight)
+    mark.style.top = `${Math.round(((i + 0.5) * g.range) / g.n - g.pad)}px`
+    mark.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' })
+  }
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -327,21 +251,9 @@ export default function Portfolio({ locale }: { locale: Locale }) {
     form.reset()
   }
 
-  const onCardKey = (i: number) => (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      openModal(i)
-    }
-  }
-
-  const tenure = formatTenure(WORK[0].from, now, t, locale)
-  const links = [
-    { code: 'CH-01', label: 'Email', href: 'mailto:' + LINKS.email },
-    { code: 'CH-02', label: 'LinkedIn', href: LINKS.linkedin },
-    { code: 'CH-03', label: 'GitHub', href: LINKS.github },
-    { code: 'CH-04', label: 'itch.io', href: LINKS.itch },
-    { code: 'CH-05', label: t.cv, href: CV_FILES[locale] },
-  ]
+  const annoKey = hoverLayer ?? focusLayer ?? 'client'
+  const anno = t.layers[annoKey]
+  const hp = PROJECTS[hoverProject ?? 0]
   const origin = location.origin
 
   return (
@@ -352,324 +264,333 @@ export default function Portfolio({ locale }: { locale: Locale }) {
         <link key={l} rel="alternate" hrefLang={l} href={`${origin}/${l}`} />
       ))}
 
-      <canvas ref={canvasRef} className="bg-canvas" aria-hidden="true" />
-      <div className="fx-scanlines" />
-      <div className="fx-vignette" />
+      <div ref={rootRef} className="page">
+        <div ref={gridRef} className="page__grid" aria-hidden="true" />
 
-      <div className="xp">
-        <div ref={xpRef} className="xp__fill" />
-      </div>
-
-      <header className="header">
-        <a href="#home" onClick={goTo('home')} className="brand">
-          <span className="brand__diamond" />
-          <span className="brand__name">RJA</span>
-          <span className="muted">//</span>
-          <span className="cyan">GAME_DEV</span>
-        </a>
-        <div className="header__right">
-          <div className="hud">
-            <span>LVL</span>
-            <span className="amber">{String(active + 1).padStart(2, '0')}</span>
-            <span>XP</span>
-            <span ref={xpTxtRef} className="hud__xp" />
-          </div>
-          <nav className="hbtn lang" aria-label={t.aria.lang}>
-            {LOCALES.map((l, i) => (
-              <span key={l} className="lang__item">
-                {i > 0 && <span aria-hidden="true">/</span>}
-                <Link
-                  to={`/${l}`}
-                  hrefLang={l}
-                  aria-current={l === locale ? 'true' : undefined}
-                  className={l === locale ? 'cyan' : 'muted'}
-                >
+        <header className="header wrap">
+          <a href="#top" className="logo mono">
+            raul<span style={{ color: TONES.client }}>.</span>junquera<span style={{ color: TONES.api }}>/</span>
+          </a>
+          <nav aria-label={t.nav.label} className="header__nav">
+            <a href="#work">{t.nav.work}</a>
+            <a href="#experience">{t.nav.experience}</a>
+            <a href="#stack">{t.nav.stack}</a>
+            <a href="#contact">{t.nav.contact}</a>
+          </nav>
+          <div className="header__actions">
+            <nav aria-label={t.langLabel} className="lang mono">
+              {LOCALES.map((l) => (
+                <Link key={l} to={`/${l}`} hrefLang={l} aria-current={l === locale ? 'true' : undefined} className="lang__item">
                   {l.toUpperCase()}
                 </Link>
-              </span>
-            ))}
-          </nav>
-          <button type="button" className="hbtn" onClick={() => setSound((s) => !s)} aria-label={t.aria.sound} aria-pressed={sound}>
-            {sound ? 'SND ▮▮▮' : 'SND ▯▯▯'}
-          </button>
-        </div>
-      </header>
-
-      <nav className="side-nav" aria-label={t.aria.sections}>
-        {IDS.map((id, i) => (
-          <a key={id} href={`#${id}`} onClick={goTo(id)} className={i === active ? 'is-active' : undefined}>
-            <span className="side-nav__label">{t.nav[i].toUpperCase()}</span>
-            <span>0{i + 1}</span>
-            <span className="side-nav__line" />
-          </a>
-        ))}
-      </nav>
-
-      <main ref={mainRef} className="main">
-        <section id="home" className="hero">
-          <span />
-          <div className="hero__corner hero__corner--tl" />
-          <div className="hero__corner hero__corner--tr" />
-          <div className="hero__corner hero__corner--bl" />
-          <div className="hero__corner hero__corner--br" />
-
-          <div data-fade="1" className="hero__main">
-            <div className="hero__status">
-              <span className="hero__led" />
-              <span>{t.status}</span>
-              <span className="hero__rule" />
-              <span className="muted">PLAYER_01</span>
-            </div>
-            <h1 className="hero__name" aria-label={NAME}>
-              {name}
-            </h1>
-            <div className="hero__role">
-              <span className="hero__role-rule" />
-              <span className="hero__role-text" aria-label={ROLE}>
-                {role}
-              </span>
-              <span className="hero__caret" />
-            </div>
-            <p className="hero__sub">{t.heroSub}</p>
-            <div className="hero__ctas">
-              <a href="#projects" onClick={goTo('projects')} className="btn btn--primary">
-                {t.ctaProjects} <span>→</span>
-              </a>
-              <a href="#contact" onClick={goTo('contact')} className="btn btn--ghost">
-                {t.ctaContact}
-              </a>
-            </div>
+              ))}
+            </nav>
+            <a href={CV_FILES[locale]} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v12" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M5 21h14" />
+              </svg>
+              {t.cv}
+            </a>
           </div>
+        </header>
 
-          <div data-fade="1" className="hero__foot">
-            <div className="hero__stats">
-              <div>
-                <span>CLASS</span>
-                <span className="fg">GAME DEVELOPER</span>
+        <main>
+          {/* HERO: text left, 3D scene in its own column right */}
+          <section id="top" ref={heroRef} className="hero wrap">
+            <div data-speed="-0.12" className="hero__text">
+              <div className="status mono">
+                <span className="pulse dot" style={{ background: TONES.data }} />
+                {t.status}
               </div>
-              <div>
-                <span>GUILD</span>
-                <span className="fg">PROSOLID 3D</span>
+              <h1 className="hero__title">
+                {NAME.split(' ').slice(0, 2).join(' ')}
+                <br />
+                <span style={{ color: TONES.client }}>Full Stack</span> {t.role}
+              </h1>
+              <p className="hero__sub">{t.heroSub}</p>
+              <div className="row">
+                <a href="#work" className="btn btn--primary">
+                  {t.ctaWork}
+                </a>
+                <a href="#contact" className="btn btn--ghost">
+                  {t.ctaContact}
+                </a>
               </div>
-              <div>
-                <span>CURSOR</span>
-                <span ref={coordRef} className="cyan">
-                  X0000 Y0000
+            </div>
+
+            <div className="scene">
+              <div ref={hostRef} className="scene__host" />
+              <div ref={annoRef} className="anno" aria-hidden="true">
+                <span className="mono anno__key" style={{ color: TONES[annoKey] }}>
+                  {annoKey}/
                 </span>
+                <span className="anno__title">{anno.title}</span>
+                <span className="anno__text">{anno.text}</span>
+                <span className="mono anno__tech">{anno.tech}</span>
+              </div>
+              <div className="scene__hint mono" aria-hidden="true">
+                {t.sceneHint}
               </div>
             </div>
-            <div className="hero__scroll" aria-hidden="true">
-              <span>SCROLL</span>
-              <span className="hero__scroll-line" />
-            </div>
-          </div>
-        </section>
+          </section>
 
-        <section id="projects" className="section">
-          <div data-speed="0.35" className="section__num section__num--right" aria-hidden="true">
-            02
-          </div>
-          <div className="section__inner">
-            <div data-reveal="1" className="section__head section__head--split">
-              <div>
-                <div className="kicker">// 02 — {t.projKicker}</div>
-                <h2 className="section__title">{t.projTitle}</h2>
-              </div>
-              <div className="mono-label">
-                {String(PROJECTS.length).padStart(2, '0')} {t.entries}
+          {/* WORK: project index, opened by scroll position */}
+          <section id="work" ref={workRef} className="section section--col wrap">
+            <div aria-hidden="true" className="deco deco--num deco--right">
+              <div data-speed="0.35">01</div>
+            </div>
+            <div aria-hidden="true" className="deco deco--code" style={{ left: -20, top: 520 }}>
+              <div data-speed="-0.25" className="mono">
+                {SNIPPET_API}
               </div>
             </div>
-            <div className="grid grid--projects">
-              {PROJECTS.map((p, i) => {
-                const pname = projectName(p, t)
-                return (
-                  <div key={p.id} data-reveal="1">
-                    <article
-                      className="card panel"
-                      data-hover="1"
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${pname} — ${t.details}`}
-                      onClick={() => openModal(i)}
-                      onKeyDown={onCardKey(i)}
-                      onMouseMove={tilt}
-                      onMouseLeave={untilt}
-                    >
-                      <div data-glare="1" className="card__glare" />
-                      <div className="card__media">
-                        {p.cover ? (
-                          <img className="card__img" src={p.cover} alt="" loading="lazy" />
-                        ) : (
-                          <span className="shot__label">
-                            {t.shot} · {pname}
+
+            <div className="reveal section__head">
+              <div className="section__titles">
+                <span className="kicker mono">01 / {t.workKicker}</span>
+                <h2>{t.workTitle}</h2>
+              </div>
+              <p className="section__sub">{t.workSub}</p>
+            </div>
+
+            <div ref={trackRef} className="track">
+              <div ref={markRef} className="track__mark" aria-hidden="true" />
+              <ol ref={listRef} className="plist">
+                {PROJECTS.map((p, i) => {
+                  const open = active === i
+                  const copy = t.projects[p.id]
+                  return (
+                    <li key={p.id} className="pitem" data-open={open}>
+                      <button
+                        type="button"
+                        className="prow"
+                        aria-expanded={open}
+                        onClick={() => goToProject(i)}
+                        onMouseEnter={() => setHoverProject(i)}
+                        onMouseLeave={() => setHoverProject(null)}
+                      >
+                        <span className="mono prow__num">{pad2(i + 1)}</span>
+                        <span className="prow__main">
+                          <span className="pname">{p.name}</span>
+                          <span className="mono prow__type" style={{ color: p.tone }}>
+                            {t.types[p.kind]}
                           </span>
-                        )}
-                        <span className="tag card__tag">{p.tag}</span>
-                        <span className="card__id">{p.id}</span>
-                      </div>
-                      <div className="card__body">
-                        <div className="mono-label">{t.types[p.kind]}</div>
-                        <h3 className="card__title">{pname}</h3>
-                        <div className="chips">
-                          {p.stack.map((s) => (
-                            <span key={s} className="chip">
-                              {s}
-                            </span>
-                          ))}
+                        </span>
+                        <span className="pmeta mono">{p.stack.join(' · ')}</span>
+                        <svg className="parrow" aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                          <path d="M12 5v14" />
+                          <path d="M5 12h14" />
+                        </svg>
+                      </button>
+                      <div className="ppanel" aria-hidden={!open} inert={!open}>
+                        <div className="pclip">
+                          <div className="pinner">
+                            <div className="pinner__media">
+                              {p.image ? <img src={p.image} alt={copy.alt ?? p.name} className="shot" loading="lazy" /> : <Placeholder label={p.name} />}
+                            </div>
+                            <div className="pinner__body">
+                              <p className="pinner__desc">{copy.desc}</p>
+                              {copy.bullets.length > 0 && (
+                                <ul className="bullets">
+                                  {copy.bullets.map((b) => (
+                                    <li key={b}>
+                                      <span className="mono" style={{ color: TONES.api }}>
+                                        →
+                                      </span>
+                                      {b}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              <div className="tags mono">
+                                {p.stack.map((s) => (
+                                  <span key={s} className="tag">
+                                    {s}
+                                  </span>
+                                ))}
+                              </div>
+                              <div className="row">
+                                {p.live && (
+                                  <a href={p.live} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
+                                    {t.live} ↗
+                                  </a>
+                                )}
+                                {p.code && (
+                                  <a href={p.code} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
+                                    {t.code} ↗
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div className="card__more">{t.details} →</div>
                       </div>
-                      <div className="corner corner--br corner--amber" />
-                    </article>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
+
+            {/* cursor-following preview: image + name */}
+            <div ref={previewRef} className="preview" aria-hidden="true">
+              <div className="preview__media">{hp.image ? <img src={hp.image} alt="" className="shot" /> : <Placeholder label={hp.name} />}</div>
+              <div className="preview__foot">
+                <span className="preview__titles">
+                  <span className="preview__name">{hp.name}</span>
+                  <span className="mono preview__type" style={{ color: hp.tone }}>
+                    {t.types[hp.kind]}
+                  </span>
+                </span>
+                <span className="mono preview__num">{pad2((hoverProject ?? 0) + 1)}</span>
+              </div>
+            </div>
+          </section>
+
+          {/* EXPERIENCE */}
+          <section id="experience" className="section section--split wrap">
+            <div aria-hidden="true" className="deco deco--num deco--left">
+              <div data-speed="0.35">02</div>
+            </div>
+            <div aria-hidden="true" className="deco deco--code" style={{ right: 24, top: 360 }}>
+              <div data-speed="-0.3" className="mono">
+                {SNIPPET_SQL}
+              </div>
+            </div>
+            <div className="reveal section__titles section__aside">
+              <span className="kicker mono">02 / {t.expKicker}</span>
+              <h2>{t.expTitle}</h2>
+            </div>
+            <ol className="timeline">
+              {WORK.map((w, i) => (
+                <li key={i} className="reveal timeline__item">
+                  <span aria-hidden="true" className={`timeline__dot${w.to ? '' : ' timeline__dot--now pulse'}`} />
+                  <span className="mono timeline__date">
+                    {formatYearMonth(w.from, locale)} — {w.to ? formatYearMonth(w.to, locale) : t.now}
+                  </span>
+                  <h3>{t.workRoles[i]}</h3>
+                  <span className="timeline__org timeline__org--work">{w.org}</span>
+                </li>
+              ))}
+              {EDUCATION.map((ed, i) => (
+                <li key={ed.org} className="reveal timeline__item">
+                  <span aria-hidden="true" className="timeline__dot" />
+                  <span className="mono timeline__date">
+                    {ed.from} — {ed.to}
+                  </span>
+                  <h3>{t.eduRoles[i]}</h3>
+                  <span className="timeline__org">{ed.org}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* STACK */}
+          <section id="stack" className="section section--col wrap">
+            <div aria-hidden="true" className="deco deco--num deco--right">
+              <div data-speed="0.35">03</div>
+            </div>
+            <div className="reveal section__head">
+              <div className="section__titles">
+                <span className="kicker mono">03 / {t.stackKicker}</span>
+                <h2>{t.stackTitle}</h2>
+              </div>
+              <div role="group" aria-label={t.filterLabel} className="filters mono">
+                {(['all', 'client', 'api', 'data'] as const).map((f) => {
+                  const tone = f === 'all' ? TONES.client : TONES[f]
+                  return (
+                    <button
+                      key={f}
+                      type="button"
+                      className="chip"
+                      aria-pressed={filter === f}
+                      onClick={() => setFilter(f)}
+                      style={{ '--tone': tone } as CSSProperties}
+                    >
+                      {f === 'all' ? t.all : f === 'data' ? 'tools/' : `${f}/`}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="groups">
+              {SKILLS.map((g) => {
+                const dim = filter !== 'all' && filter !== g.key
+                const lit = filter !== 'all' && filter === g.key
+                return (
+                  <div
+                    key={g.key}
+                    className="card tilt reveal group"
+                    data-dim={dim}
+                    style={lit ? ({ borderColor: TONES[g.key as Layer] } as CSSProperties) : undefined}
+                    {...tiltProps}
+                  >
+                    <span className="glow" />
+                    <div className="group__head">
+                      <h3>{t.groups[g.key]}</h3>
+                      <span className="mono group__path">{g.path}</span>
+                    </div>
+                    <div className="tags mono">
+                      {(g.items === 'spoken' ? t.spoken : g.items).map((s) => (
+                        <span key={s} className="skill">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )
               })}
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section id="experience" className="section">
-          <div data-speed="0.35" className="section__num section__num--left" aria-hidden="true">
-            03
-          </div>
-          <div className="section__inner">
-            <div data-reveal="1" className="section__head">
-              <div className="kicker">// 03 — {t.expKicker}</div>
-              <h2 className="section__title">{t.expTitle}</h2>
+          {/* CONTACT */}
+          <section id="contact" className="section section--split section--last wrap">
+            <div aria-hidden="true" className="deco deco--num deco--left">
+              <div data-speed="0.35">04</div>
             </div>
-            <div className="grid grid--timeline">
-              <div>
-                <div data-reveal="1" className="timeline__label">
-                  ▸ {t.work}
-                </div>
-                {WORK.map((w, i) => (
-                  <div key={i} data-reveal="1" className="timeline__item">
-                    <span className="timeline__dot" />
-                    <div className="timeline__card">
-                      <div className="timeline__date">
-                        <span>
-                          {formatYearMonth(w.from, locale)} — {w.to ? formatYearMonth(w.to, locale) : t.now}
-                        </span>
-                        {!w.to && tenure && (
-                          <span className="timeline__badge">
-                            {t.active} · {tenure}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="timeline__role">{t.workRoles[i]}</h3>
-                      <div className="timeline__org">{w.org}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <div data-reveal="1" className="timeline__label">
-                  ▸ {t.edu}
-                </div>
-                {EDUCATION.map((e, i) => (
-                  <div key={i} data-reveal="1" className="timeline__item">
-                    <span className="timeline__dot timeline__dot--amber" />
-                    <div className="timeline__card">
-                      <div className="timeline__date">
-                        {e.from} — {e.to}
-                      </div>
-                      <h3 className="timeline__role timeline__role--sm">{t.eduRoles[i]}</h3>
-                      <div className="timeline__org">{e.org}</div>
-                    </div>
-                  </div>
-                ))}
+            <div className="reveal contact__intro">
+              <span className="kicker mono">04 / {t.contactKicker}</span>
+              <h2>{t.contactTitle}</h2>
+              <p className="contact__sub">{t.contactSub}</p>
+              <div className="contact__links">
+                <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
+                <a href={LINKS.linkedin} target="_blank" rel="noopener">
+                  LinkedIn ↗
+                </a>
+                <a href={LINKS.github} target="_blank" rel="noopener">
+                  GitHub ↗
+                </a>
               </div>
             </div>
-          </div>
-        </section>
+            <form className="card tilt reveal form" onSubmit={submit} {...tiltProps}>
+              <span className="glow" />
+              <label className="field">
+                <span className="mono">{t.fName}</span>
+                <input name="name" required autoComplete="name" />
+              </label>
+              <label className="field">
+                <span className="mono">{t.fEmail}</span>
+                <input name="email" type="email" required autoComplete="email" />
+              </label>
+              <label className="field">
+                <span className="mono">{t.fMsg}</span>
+                <textarea name="msg" rows={5} required />
+              </label>
+              <button type="submit" className="btn btn--primary">
+                {sent ? t.sent : t.send}
+              </button>
+            </form>
+          </section>
+        </main>
 
-        <section id="skills" className="section">
-          <div data-speed="0.35" className="section__num section__num--right" aria-hidden="true">
-            04
-          </div>
-          <div className="section__inner">
-            <div data-reveal="1" className="section__head">
-              <div className="kicker">// 04 — {t.skillKicker}</div>
-              <h2 className="section__title">{t.skillTitle}</h2>
-            </div>
-            <div className="grid grid--skills">
-              {SKILLS.map((items, i) => (
-                <div key={i} data-reveal="1" className="panel skill">
-                  <div className="corner corner--tl corner--cyan" />
-                  <div className="skill__head">
-                    <span className="amber">{t.groups[i]}</span>
-                    <span>SK-0{i + 1}</span>
-                  </div>
-                  <div className="skill__items">
-                    {(items === 'langs' ? t.langs : items).map((s) => (
-                      <span key={s} data-hover="1" className="skill__item">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="contact" className="section section--last">
-          <div data-speed="0.35" className="section__num section__num--left" aria-hidden="true">
-            05
-          </div>
-          <div className="section__inner">
-            <div data-reveal="1" className="section__head">
-              <div className="kicker">// 05 — {t.contactKicker}</div>
-              <h2 className="section__title">{t.contactTitle}</h2>
-            </div>
-            <div className="grid grid--contact">
-              <form data-reveal="1" onSubmit={submit} className="panel form">
-                <label className="field">
-                  {t.fName}
-                  <input name="name" required autoComplete="name" />
-                </label>
-                <label className="field">
-                  {t.fEmail}
-                  <input name="email" type="email" required autoComplete="email" />
-                </label>
-                <label className="field">
-                  {t.fMsg}
-                  <textarea name="msg" rows={4} required />
-                </label>
-                <button type="submit" className="btn btn--primary form__submit">
-                  {sent ? t.sent : t.send} <span>↗</span>
-                </button>
-              </form>
-              <div data-reveal="1" className="links">
-                {links.map((l) => (
-                  <a key={l.code} href={l.href} target="_blank" rel="noopener" className="links__item">
-                    <span className="links__main">
-                      <span className="links__code">{l.code}</span>
-                      <span className="links__label">{l.label}</span>
-                    </span>
-                    <span className="links__arrow">↗</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-            <footer className="footer">
-              <span>© {now.getFullYear()} RAUL JUNQUERA ABELLAN</span>
-              <span>{t.hint} ↑↑↓↓←→←→BA</span>
-            </footer>
-          </div>
-        </section>
-      </main>
-
-      {toast && (
-        <div className="toast" role="status">
-          {toast === 'on' ? t.god : t.godOff}
-        </div>
-      )}
-
-      {modal !== null && <ProjectModal index={modal} t={t} onClose={closeModal} onStep={stepModal} />}
-
-      <div ref={ringRef} className="cursor-ring" />
-      <div ref={dotRef} className="cursor-dot" />
+        <footer className="footer wrap mono">
+          <span>
+            © {new Date().getFullYear()} {NAME}
+          </span>
+          <span>React · TypeScript · three.js</span>
+        </footer>
+      </div>
     </>
   )
 }

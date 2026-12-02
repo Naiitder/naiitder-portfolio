@@ -1,70 +1,63 @@
 // Language-neutral content. Translatable text lives in src/i18n.
 import type { Locale, Messages } from './i18n'
 
-export const NAME = 'Raul Junquera Abellan'
-export const ROLE = 'GAME DEVELOPER'
-export const PARTICLE_COUNT = 16000
+export const NAME = 'Raúl Junquera Abellán'
 
 export const LINKS = {
   email: 'naiitder.dev@gmail.com',
   linkedin: 'https://www.linkedin.com/in/raul-junquera-abellan/',
   github: 'https://github.com/Naiitder',
-  itch: 'https://naitder.itch.io/',
 }
 
+// No German CV yet: German visitors get the English one.
 export const CV_FILES: Record<Locale, string> = {
-  es: '/docs/curriculum_raul_junquera_es.pdf',
   en: '/docs/curriculum_raul_junquera_en.pdf',
+  de: '/docs/curriculum_raul_junquera_en.pdf',
 }
+
+/** The three layers of the hero scene; also used as accent tones across the page. */
+export type Layer = 'client' | 'api' | 'data'
+export const TONES: Record<Layer, string> = { client: '#7CB4FF', api: '#FF9F43', data: '#3DDC97' }
+export const MUTED_TONE = '#9AA7B8'
 
 export interface Project {
-  id: string
-  /** Key into `Messages['projects']` for the description; missing → placeholder. */
-  key: keyof Messages['projects'] | null
-  /** null → translated placeholder (`Messages['horror']`). */
-  name: string | null
+  id: keyof Messages['projects']
+  name: string
   kind: keyof Messages['types']
-  tag: string
+  tone: string
   stack: string[]
-  cover?: string
+  image?: string
   live?: string
   code?: string
 }
 
-export const projectName = (p: Project, t: Messages) => p.name ?? t.horror
-
 export const PROJECTS: Project[] = [
   {
-    id: 'P-01',
-    key: 'carpentry',
+    id: 'carpentry',
     name: 'CarpentryProject',
     kind: 'app3d',
-    tag: 'BABYLON.JS',
-    stack: ['Babylon.js', 'React', 'TypeScript'],
-    cover: '/images/carpentry-project-BG.png',
+    tone: TONES.client,
+    stack: ['React', 'TypeScript', 'Babylon.js'],
+    image: '/images/carpentry-project-BG.png',
     live: 'https://ardis-wood3d.vercel.app/',
   },
-  { id: 'P-02', key: 'aszen', name: 'Aszen', kind: 'mobile', tag: 'FLUTTER', stack: ['Flutter'] },
+  { id: 'aszen', name: 'Aszen', kind: 'mobile', tone: TONES.data, stack: ['Flutter', 'Dart'] },
   {
-    id: 'P-03',
-    key: 'michi',
+    id: 'michi',
     name: 'Michi-Mechanika',
     kind: 'game',
-    tag: 'UNITY',
-    stack: ['Unity'],
+    tone: MUTED_TONE,
+    stack: ['Unity', 'C#'],
     code: 'https://github.com/Naiitder/Michi-Mechanika',
   },
   {
-    id: 'P-04',
-    key: 'siege',
+    id: 'siege',
     name: 'SiegeOfShadows',
     kind: 'game',
-    tag: 'UNITY',
-    stack: ['Unity'],
+    tone: MUTED_TONE,
+    stack: ['Unity', 'C#'],
     code: 'https://github.com/Naiitder/SiegeOfShadows',
   },
-  { id: 'P-05', key: null, name: 'Delayed', kind: 'game', tag: 'UNITY', stack: ['Unity'] },
-  { id: 'P-06', key: null, name: null, kind: 'game', tag: 'UNREAL', stack: ['Unreal Engine'] },
 ]
 
 export interface YearMonth {
@@ -83,9 +76,10 @@ export const EDUCATION: { from: number; to: number; org: string }[] = [
   { from: 2020, to: 2022, org: 'Progresa Formación' },
 ]
 
-export const SKILLS: (string[] | 'langs')[] = [
-  ['C#', 'C++', 'TypeScript', 'JavaScript', 'Java', 'Python', 'SQL'],
-  ['Unity', 'Unreal Engine', 'Three.js', 'React', 'Flutter'],
-  ['Git', 'Docker'],
-  'langs',
+/** Stack groups; `key` ties a group to a hero layer for the filter, 'lang' lists spoken languages. */
+export const SKILLS: { key: Layer | 'lang'; path: string; items: string[] | 'spoken' }[] = [
+  { key: 'client', path: '~/frontend', items: ['TypeScript', 'JavaScript', 'React', 'three.js', 'Babylon.js', 'Flutter'] },
+  { key: 'api', path: '~/backend', items: ['Java', 'C#', 'Python', 'SQL'] },
+  { key: 'data', path: '~/tools', items: ['Git', 'Docker', 'Vite'] },
+  { key: 'lang', path: '~/i18n', items: 'spoken' },
 ]

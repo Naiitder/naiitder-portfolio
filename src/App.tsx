@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import Portfolio from './Portfolio'
 import { detectLocale, isLocale } from './i18n'
 
-// URL prefix selects the language: /es, /en. Anything else redirects to the detected locale.
+// URL prefix selects the language: /en, /de. Anything else redirects to the detected locale.
 function LocaleRoute() {
   const { lang } = useParams()
   const valid = isLocale(lang)

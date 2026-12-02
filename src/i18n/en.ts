@@ -1,70 +1,99 @@
-import type { Messages } from './es'
+export interface Messages {
+  meta: { title: string; description: string }
+  nav: { label: string; work: string; experience: string; stack: string; contact: string }
+  langLabel: string
+  cv: string
+  status: string
+  role: string
+  heroSub: string
+  ctaWork: string
+  ctaContact: string
+  sceneHint: string
+  layers: Record<'client' | 'api' | 'data', { title: string; text: string; tech: string }>
+  workKicker: string
+  workTitle: string
+  workSub: string
+  types: { app3d: string; mobile: string; game: string }
+  live: string
+  code: string
+  projects: Record<'carpentry' | 'aszen' | 'michi' | 'siege', { desc: string; bullets: string[]; alt?: string }>
+  expKicker: string
+  expTitle: string
+  now: string
+  workRoles: [string, string]
+  eduRoles: [string, string]
+  stackKicker: string
+  stackTitle: string
+  filterLabel: string
+  all: string
+  groups: { client: string; api: string; data: string; lang: string }
+  spoken: string[]
+  contactKicker: string
+  contactTitle: string
+  contactSub: string
+  fName: string
+  fEmail: string
+  fMsg: string
+  send: string
+  sent: string
+}
 
 export const en: Messages = {
   meta: {
-    title: 'Raúl Junquera — Game Developer',
+    title: 'Raúl Junquera — Full Stack Developer',
     description:
-      'Portfolio of Raúl Junquera. Video games and interactive applications with Unity, Unreal Engine and the 3D web.',
+      'Portfolio of Raúl Junquera, full stack developer. Web applications end to end, from interactive 3D interfaces to the APIs and data behind them.',
   },
-  nav: ['Home', 'Projects', 'Experience', 'Skills', 'Contact'],
-  status: 'SYSTEM ONLINE',
-  heroSub: 'I build video games and interactive applications with Unity, Unreal Engine and the 3D web.',
-  ctaProjects: 'View projects',
+  nav: { label: 'Sections', work: 'Work', experience: 'Experience', stack: 'Stack', contact: 'Contact' },
+  langLabel: 'Language',
+  cv: 'CV',
+  status: 'Available for new projects',
+  role: 'Developer',
+  heroSub: 'I design and build web applications end to end — from interactive 3D interfaces to the APIs and data behind them.',
+  ctaWork: 'See my work',
   ctaContact: 'Get in touch',
-  projKicker: 'MISSION LOG',
-  projTitle: 'Projects',
-  entries: 'ENTRIES',
-  shot: 'SCREENSHOT',
+  sceneHint: 'hover or click a layer',
+  layers: {
+    client: { title: 'Interface', text: 'React and TypeScript interfaces, with real-time 3D in the browser.', tech: 'React · TypeScript · three.js · Babylon.js' },
+    api: { title: 'Services', text: 'Business logic, authentication and integrations with third-party software.', tech: 'Java · C# · REST' },
+    data: { title: 'Persistence', text: 'Relational data modelling, queries and containerised environments.', tech: 'SQL · Docker' },
+  },
+  workKicker: 'SELECTED WORK',
+  workTitle: 'Projects',
+  workSub: 'Products where I owned the stack — interface, business logic and integrations.',
+  types: { app3d: '3D WEB APP', mobile: 'MOBILE APP', game: 'GAME · SIDE PROJECT' },
+  live: 'Live app',
+  code: 'Source code',
+  projects: {
+    carpentry: {
+      desc: 'Real-time 3D furniture configurator. Customers design their own furniture; the app embeds into online stores and sends orders straight to the factory.',
+      bullets: ['Embeddable into third-party online stores', 'Integration with factory production software', 'Real-time 3D rendering in the browser'],
+      alt: 'CarpentryProject furniture configurator',
+    },
+    aszen: { desc: 'Fitness tracking app built with Flutter.', bullets: [] },
+    michi: { desc: 'Turn-based puzzles in an isometric 3D world, built with Unity and C#.', bullets: [] },
+    siege: { desc: '2D survival game built with Unity and C#.', bullets: [] },
+  },
   expKicker: 'HISTORY',
   expTitle: 'Experience',
-  work: 'WORK',
-  edu: 'EDUCATION',
-  active: 'ACTIVE',
-  skillKicker: 'SKILL TREE',
-  skillTitle: 'Skills',
-  contactKicker: 'OPEN CHANNEL',
-  contactTitle: 'Contact me',
-  fName: 'Name',
-  fEmail: 'Email',
-  fMsg: 'Message',
-  send: 'Send transmission',
-  sent: 'Transmission sent',
-  hint: 'TRY',
-  cv: 'Download CV',
-  details: 'VIEW DETAILS',
-  trailer: 'TRAILER / VIDEO',
-  stackLbl: 'TECH STACK',
-  code: 'View code',
-  play: 'Play',
-  open: 'Open app',
-  descPh: 'Project description coming soon.',
-  types: { app3d: '3D web app', mobile: 'Mobile app', game: 'Video game' },
-  horror: 'Horror game',
-  projects: {
-    carpentry:
-      'Real-time 3D furniture configurator that lets users design and customize their own furniture, supports embedding the app into your online store, and connects with third-party software to send the furniture to the factory.',
-    aszen: 'A fitness tracking app developed with Flutter.',
-    michi: 'Turn-based puzzles in an isometric 3D world. A game developed with Unity and C#.',
-    siege: 'A 2D survival game inspired by Vampire Survivors, developed with Unity and C#.',
-  },
-  groups: ['Languages', 'Engines & frameworks', 'Tools', 'Spoken languages'],
-  langs: ['Spanish', 'English'],
-  workRoles: ['Application development', 'Application development · Internship'],
+  now: 'PRESENT',
+  workRoles: ['Software Developer', 'Software Developer · Internship'],
   eduRoles: [
     'Higher Technician in Multiplatform Application Development',
     'Higher Technician in 3D Animation and Interactive Environments',
   ],
-  now: 'PRESENT',
-  god: '◆ GOD MODE ENABLED',
-  godOff: 'GOD MODE DISABLED',
-  y: { one: 'year', other: 'years' },
-  m: { one: 'month', other: 'months' },
-  aria: {
-    lang: 'Language',
-    sound: 'Toggle sound',
-    sections: 'Sections',
-    prev: 'Previous project',
-    next: 'Next project',
-    close: 'Close',
-  },
+  stackKicker: 'TOOLBOX',
+  stackTitle: 'Stack',
+  filterLabel: 'Filter by layer',
+  all: 'all',
+  groups: { client: 'Frontend', api: 'Backend & data', data: 'DevOps & tools', lang: 'Languages' },
+  spoken: ['Spanish', 'English'],
+  contactKicker: 'CONTACT',
+  contactTitle: 'Let’s build something',
+  contactSub: 'Open to full stack roles and freelance projects. Write in English, German or Spanish.',
+  fName: 'Name',
+  fEmail: 'Email',
+  fMsg: 'Message',
+  send: 'Send message',
+  sent: '200 OK — message ready',
 }

@@ -318,7 +318,13 @@ export default function Portfolio({ locale }: { locale: Locale }) {
           <section id="top" ref={heroRef} className="hero wrap">
             <div data-speed="-0.12" className="hero__text">
               <div className="hero__id">
-                <img src="/images/avatar.webp" alt={NAME} width={64} height={64} className="avatar" />
+                <img
+                    src={`${import.meta.env.BASE_URL}images/avatar.webp`}
+                    alt={NAME}
+                    width={64}
+                    height={64}
+                    className="avatar"
+                />
                 <div className="status mono">
                   <span className="pulse dot" style={{ background: TONES.data }} />
                   {t.status}

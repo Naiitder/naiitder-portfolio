@@ -44,6 +44,8 @@ export interface Project {
   screenshots?: string[]
   live?: string
   code?: string
+  appStore?: string
+  playStore?: string
 }
 
 export const PROJECTS: Project[] = [
@@ -62,6 +64,8 @@ export const PROJECTS: Project[] = [
     tone: TONES.data,
     stack: ['Flutter', 'Dart', 'PostgreSQL', 'SQLite', 'Supabase', 'Drift', 'Edge Functions', 'RevenueCat', 'AdMob', 'Sentry', 'OpenAI'],
     icon: `${import.meta.env.BASE_URL}images/aszen/logo.webp`,
+    appStore: 'https://apps.apple.com/us/app/aszen/id6815741514',
+    playStore: 'https://play.google.com/store/apps/details?id=io.github.naiitder.aszen',
     screenshots: ['01_workout', '02_diet', '03_plan', '04_progress', '05_ai_review', '06_add_food', '07_menus'],
   },
   {

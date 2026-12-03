@@ -67,6 +67,24 @@ function Placeholder({ label }: { label: string }) {
   )
 }
 
+/** External links of a project: live app, source code, app stores (store names are not translated). */
+function ProjectLinks({ project: p, t }: { project: Project; t: Messages }) {
+  const links: [string | undefined, string][] = [
+    [p.live, t.live],
+    [p.code, t.code],
+    [p.appStore, 'App Store'],
+    [p.playStore, 'Google Play'],
+  ]
+  return links.map(
+    ([href, label]) =>
+      href && (
+        <a key={label} href={href} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
+          {label} ↗
+        </a>
+      ),
+  )
+}
+
 /** Horizontal, swipeable strip of a project's screenshots with previous/next buttons. */
 function Carousel({ project, locale, t, onOpen }: { project: Project; locale: Locale; t: Messages; onOpen: (index: number) => void }) {
   const trackRef = useRef<HTMLUListElement>(null)
@@ -523,16 +541,7 @@ export default function Portfolio({ locale }: { locale: Locale }) {
                                     {t.moreDetails}
                                   </button>
                                 )}
-                                {p.live && (
-                                  <a href={p.live} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
-                                    {t.live} ↗
-                                  </a>
-                                )}
-                                {p.code && (
-                                  <a href={p.code} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
-                                    {t.code} ↗
-                                  </a>
-                                )}
+                                <ProjectLinks project={p} t={t} />
                               </div>
                             </div>
                           </div>
@@ -589,9 +598,12 @@ export default function Portfolio({ locale }: { locale: Locale }) {
                       </span>
                     ))}
                   </div>
-                  <form method="dialog" className="row">
-                    <button className="btn btn--ghost btn--sm">{t.close}</button>
-                  </form>
+                  <div className="row">
+                    <ProjectLinks project={detail} t={t} />
+                    <form method="dialog">
+                      <button className="btn btn--ghost btn--sm">{t.close}</button>
+                    </form>
+                  </div>
                 </div>
               )}
             </dialog>

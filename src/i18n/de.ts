@@ -25,7 +25,6 @@ export const de: Messages = {
   workSub: 'Produkte, bei denen ich den ganzen Stack verantwortet habe — Oberfläche, Geschäftslogik und Integrationen.',
   types: { fullstack: 'FULL-STACK-WEB-APP', mobile: 'MOBILE APP', game: 'SPIEL · NEBENPROJEKT' },
   live: 'Live-App',
-  code: 'Quellcode',
   projects: {
     kontor: {
       desc: 'Zwei Apps in einer: ein Banking-Core in Java mit doppelter Buchführung und ein Analytics-Frontend in React. In Entwicklung.',

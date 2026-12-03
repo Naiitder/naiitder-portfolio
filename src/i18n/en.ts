@@ -25,7 +25,6 @@ export interface Messages {
   workSub: string
   types: { fullstack: string; mobile: string; game: string }
   live: string
-  code: string
   projects: Record<'kontor' | 'aszen' | 'michi' | 'siege', ProjectCopy>
   /** Button that opens a project's full write-up, and the dialog's close button. */
   moreDetails: string
@@ -81,7 +80,6 @@ export const en: Messages = {
   workSub: 'Products where I owned the stack — interface, business logic and integrations.',
   types: { fullstack: 'FULL STACK WEB APP', mobile: 'MOBILE APP', game: 'GAME · SIDE PROJECT' },
   live: 'Live app',
-  code: 'Source code',
   projects: {
     kontor: {
       desc: 'Two apps in one: a Java banking core with double-entry bookkeeping and a React analytics frontend. In progress.',

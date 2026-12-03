@@ -43,7 +43,7 @@ export interface Project {
   /** Screenshot file stems in public/images/<id>/<locale>/<stem>.webp; replace `image` with a carousel. */
   screenshots?: string[]
   live?: string
-  code?: string
+  github?: string
   appStore?: string
   playStore?: string
 }
@@ -56,6 +56,7 @@ export const PROJECTS: Project[] = [
     tone: TONES.api,
     icon: `${import.meta.env.BASE_URL}images/kontor/logo.webp`,
     stack: ['Java', 'Spring Boot', 'PostgreSQL', 'React', 'TypeScript', 'Docker', 'OpenAPI', 'GitHub Actions'],
+    github: 'https://github.com/Naiitder/kontor',
   },
   {
     id: 'aszen',
@@ -74,7 +75,7 @@ export const PROJECTS: Project[] = [
     kind: 'game',
     tone: MUTED_TONE,
     stack: ['Unity', 'C#'],
-    code: 'https://github.com/Naiitder/Michi-Mechanika',
+    github: 'https://github.com/Naiitder/Michi-Mechanika',
   },
   {
     id: 'siege',
@@ -82,7 +83,7 @@ export const PROJECTS: Project[] = [
     kind: 'game',
     tone: MUTED_TONE,
     stack: ['Unity', 'C#'],
-    code: 'https://github.com/Naiitder/SiegeOfShadows',
+    github: 'https://github.com/Naiitder/SiegeOfShadows',
   },
 ]
 

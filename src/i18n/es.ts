@@ -25,7 +25,6 @@ export const es: Messages = {
   workSub: 'Productos en los que me encargué de todo el stack — interfaz, lógica de negocio e integraciones.',
   types: { fullstack: 'APP WEB FULL STACK', mobile: 'APP MÓVIL', game: 'JUEGO · PROYECTO PERSONAL' },
   live: 'App en vivo',
-  code: 'Código fuente',
   projects: {
     kontor: {
       desc: 'Dos apps en una: un core bancario en Java con contabilidad de doble entrada y un frontend de analítica en React. En desarrollo.',

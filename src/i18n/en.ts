@@ -1,3 +1,13 @@
+export interface ProjectCopy {
+  desc: string
+  bullets: string[]
+  alt?: string
+  /** Alt texts of the project's screenshots, in the same order as in data.ts. */
+  shots?: string[]
+  /** Full write-up shown in a dialog: intro paragraph, then highlights as [label, text]. */
+  more?: { intro: string; heading: string; highlights: [string, string][] }
+}
+
 export interface Messages {
   meta: { title: string; description: string }
   nav: { label: string; work: string; experience: string; stack: string; contact: string }
@@ -16,7 +26,13 @@ export interface Messages {
   types: { app3d: string; mobile: string; game: string }
   live: string
   code: string
-  projects: Record<'carpentry' | 'aszen' | 'michi' | 'siege', { desc: string; bullets: string[]; alt?: string }>
+  projects: Record<'carpentry' | 'aszen' | 'michi' | 'siege', ProjectCopy>
+  /** Button that opens a project's full write-up, and the dialog's close button. */
+  moreDetails: string
+  close: string
+  /** Screenshot carousel controls. */
+  prevShot: string
+  nextShot: string
   expKicker: string
   expTitle: string
   now: string
@@ -72,10 +88,31 @@ export const en: Messages = {
       bullets: ['Embeddable into third-party online stores', 'Integration with factory production software', 'Real-time 3D rendering in the browser'],
       alt: 'CarpentryProject furniture configurator',
     },
-    aszen: { desc: 'Fitness tracking app built with Flutter.', bullets: [] },
+    aszen: {
+      desc: 'Offline-first training and nutrition app, live on the App Store and Google Play.',
+      bullets: [],
+      shots: ['Workout logging', 'Daily diet', 'Training plan', 'Progress charts', 'AI review', 'Adding a food', 'Meal menus'],
+      more: {
+        intro:
+          'Aszen is a mobile app that brings workout logging and diet tracking together in one place. I designed, built and shipped it on my own, from the architecture to the store listings, and it is live on the App Store and Google Play in 9 languages.',
+        heading: 'Highlights',
+        highlights: [
+          ['Offline-first', 'data lives on the device (SQLite via Drift, 24 schema versions with tested migrations) and syncs across devices through Supabase.'],
+          ['Domain-driven architecture', 'independent controllers with an acyclic dependency graph, swappable repositories, and business logic tested without a database.'],
+          ['Cost-controlled AI', 'an Edge Functions proxy with per-user token budgets, a remote kill switch and one firm rule: formulas compute, the model writes.'],
+          ['Monetisation', 'RevenueCat subscriptions validated server-side and rewarded ads with SSV verification.'],
+          ['Adaptive UI', 'two-pane layouts on foldables and tablets (iPhone Duo, Pixel Fold) and full dynamic type support.'],
+          ['Privacy by design', 'crash reporting and analytics with no personal data.'],
+        ],
+      },
+    },
     michi: { desc: 'Turn-based puzzles in an isometric 3D world, built with Unity and C#.', bullets: [] },
     siege: { desc: '2D survival game built with Unity and C#.', bullets: [] },
   },
+  moreDetails: 'More details',
+  close: 'Close',
+  prevShot: 'Previous screenshot',
+  nextShot: 'Next screenshot',
   expKicker: 'HISTORY',
   expTitle: 'Experience',
   now: 'PRESENT',

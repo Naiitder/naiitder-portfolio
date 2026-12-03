@@ -4,7 +4,7 @@
 // Keep LOCALES in sync with src/i18n.
 import { copyFileSync, mkdirSync } from 'node:fs'
 
-const LOCALES = ['en', 'de']
+const LOCALES = ['en', 'de', 'es']
 const index = 'dist/index.html'
 
 copyFileSync(index, 'dist/404.html')

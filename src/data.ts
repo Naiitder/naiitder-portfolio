@@ -13,6 +13,7 @@ export const LINKS = {
 export const CV_FILES: Record<Locale, string> = {
   en: `${import.meta.env.BASE_URL}docs/curriculum_raul_junquera_en.pdf`,
   de: `${import.meta.env.BASE_URL}docs/curriculum_raul_junquera_en.pdf`,
+  es: `${import.meta.env.BASE_URL}docs/curriculum_raul_junquera_es.pdf`,
 }
 
 /** The three layers of the hero scene; also used as accent tones across the page. */
@@ -20,13 +21,27 @@ export type Layer = 'client' | 'api' | 'data'
 export const TONES: Record<Layer, string> = { client: '#7CB4FF', api: '#FF9F43', data: '#3DDC97' }
 export const MUTED_TONE = '#9AA7B8'
 
+/** Screenshot dimensions in px, as exported to public/images; reserves layout space before load. */
+export const SHOT_SIZE = { w: 540, h: 1174 }
+
+export const screenshotUrl = (p: Project, locale: Locale, stem: string) =>
+  `${import.meta.env.BASE_URL}images/${p.id}/${locale}/${stem}.webp`
+
+/** How many stack items (the key ones, listed first) the project row and panel show; the detail dialog shows all. */
+export const KEY_STACK = 4
+
 export interface Project {
   id: keyof Messages['projects']
   name: string
   kind: keyof Messages['types']
   tone: string
+  /** Full stack, key technologies first; see KEY_STACK. */
   stack: string[]
   image?: string
+  /** App icon shown beside the project name. */
+  icon?: string
+  /** Screenshot file stems in public/images/<id>/<locale>/<stem>.webp; replace `image` with a carousel. */
+  screenshots?: string[]
   live?: string
   code?: string
 }
@@ -41,7 +56,15 @@ export const PROJECTS: Project[] = [
     image: `${import.meta.env.BASE_URL}images/carpentry-project-BG.png`,
     live: 'https://ardis-wood3d.vercel.app/',
   },
-  { id: 'aszen', name: 'Aszen', kind: 'mobile', tone: TONES.data, stack: ['Flutter', 'Dart'] },
+  {
+    id: 'aszen',
+    name: 'Aszen',
+    kind: 'mobile',
+    tone: TONES.data,
+    stack: ['Flutter', 'Dart', 'PostgreSQL', 'SQLite', 'Supabase', 'Drift', 'Edge Functions', 'RevenueCat', 'AdMob', 'Sentry', 'OpenAI'],
+    icon: `${import.meta.env.BASE_URL}images/aszen/logo.webp`,
+    screenshots: ['01_workout', '02_diet', '03_plan', '04_progress', '05_ai_review', '06_add_food', '07_menus'],
+  },
   {
     id: 'michi',
     name: 'Michi-Mechanika',

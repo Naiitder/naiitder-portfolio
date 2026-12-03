@@ -1,9 +1,10 @@
 import { en, type Messages } from './en'
 import { de } from './de'
+import { es } from './es'
 
 // To add a language: create `<code>.ts` exporting a `Messages` object and register it here.
 // The URL prefix (`/en`, `/de`, ...) is the locale code.
-export const messages = { en, de } satisfies Record<string, Messages>
+export const messages = { en, de, es } satisfies Record<string, Messages>
 
 export type Locale = keyof typeof messages
 export const LOCALES = Object.keys(messages) as Locale[]

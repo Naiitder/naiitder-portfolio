@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CV_FILES, EDUCATION, LINKS, NAME, PROJECTS, SKILLS, TONES, WORK, type Layer, type YearMonth } from './data'
-import { LOCALES, messages, type Locale } from './i18n'
+import { CV_FILES, EDUCATION, LINKS, NAME, PROJECTS, KEY_STACK, SHOT_SIZE, SKILLS, TONES, WORK, screenshotUrl, type Layer, type Project, type YearMonth } from './data'
+import { LOCALES, messages, type Locale, type Messages } from './i18n'
 import type { StackScene } from './stackScene'
 
 /** Scroll distance, in px, that each project stays open in the Work index: about one screen. */
@@ -67,6 +67,47 @@ function Placeholder({ label }: { label: string }) {
   )
 }
 
+/** Horizontal, swipeable strip of a project's screenshots with previous/next buttons. */
+function Carousel({ project, locale, t, onOpen }: { project: Project; locale: Locale; t: Messages; onOpen: (index: number) => void }) {
+  const trackRef = useRef<HTMLUListElement>(null)
+  const [edges, setEdges] = useState({ start: true, end: false })
+  const alts = t.projects[project.id].shots ?? []
+
+  const onScroll = () => {
+    const el = trackRef.current
+    if (!el) return
+    setEdges({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4 })
+  }
+  // one screenshot per click; scroll-snap aligns it
+  const go = (dir: 1 | -1) => {
+    const el = trackRef.current
+    const item = el?.firstElementChild as HTMLElement | null
+    if (!el || !item) return
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0
+    el.scrollBy({ left: dir * (item.offsetWidth + gap), behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }
+
+  return (
+    <div className="carousel">
+      <ul ref={trackRef} className="carousel__track" tabIndex={0} aria-label={project.name} onScroll={onScroll}>
+        {project.screenshots!.map((stem, i) => (
+          <li key={stem}>
+            <button type="button" className="carousel__shot" aria-haspopup="dialog" onClick={() => onOpen(i)}>
+              <img src={screenshotUrl(project, locale, stem)} alt={alts[i] ?? ''} width={SHOT_SIZE.w} height={SHOT_SIZE.h} loading="lazy" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="carousel__btn carousel__btn--prev" aria-label={t.prevShot} disabled={edges.start} onClick={() => go(-1)}>
+        ‹
+      </button>
+      <button type="button" className="carousel__btn carousel__btn--next" aria-label={t.nextShot} disabled={edges.end} onClick={() => go(1)}>
+        ›
+      </button>
+    </div>
+  )
+}
+
 export default function Portfolio({ locale }: { locale: Locale }) {
   const t = messages[locale]
 
@@ -76,6 +117,8 @@ export default function Portfolio({ locale }: { locale: Locale }) {
   const [hoverProject, setHoverProject] = useState<number | null>(null)
   const [filter, setFilter] = useState<Layer | 'all'>('all')
   const [sent, setSent] = useState(false)
+  const [detail, setDetail] = useState<Project | null>(null)
+  const [zoom, setZoom] = useState<{ project: Project; index: number } | null>(null)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -86,6 +129,8 @@ export default function Portfolio({ locale }: { locale: Locale }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
+  const detailRef = useRef<HTMLDialogElement>(null)
+  const zoomRef = useRef<HTMLDialogElement>(null)
   const sceneRef = useRef<StackScene | null>(null)
 
   // values the animation loop reads without restarting
@@ -255,6 +300,19 @@ export default function Portfolio({ locale }: { locale: Locale }) {
     mark?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
   }
 
+  // a screenshot enlarged on its own; opens above the detail dialog when called from there
+  const openZoom = (project: Project, index: number) => {
+    setZoom({ project, index })
+    zoomRef.current?.showModal()
+  }
+  const stepZoom = (dir: 1 | -1) =>
+    setZoom((z) => z && { ...z, index: (z.index + dir + z.project.screenshots!.length) % z.project.screenshots!.length })
+
+  const openDetail = (p: Project) => {
+    setDetail(p)
+    detailRef.current?.showModal()
+  }
+
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = e.currentTarget
@@ -271,6 +329,7 @@ export default function Portfolio({ locale }: { locale: Locale }) {
   const annoKey = hoverLayer ?? focusLayer ?? 'client'
   const anno = t.layers[annoKey]
   const hp = PROJECTS[hoverProject ?? 0]
+  const more = detail && t.projects[detail.id].more
   const origin = location.origin
 
   return (
@@ -389,24 +448,31 @@ export default function Portfolio({ locale }: { locale: Locale }) {
                 {PROJECTS.map((p, i) => {
                   const open = active === i
                   const copy = t.projects[p.id]
+                  // without explicit bullets, the panel lists the labels of the full write-up's highlights
+                  const bullets = copy.bullets.length ? copy.bullets : (copy.more?.highlights.map(([label]) => label) ?? [])
                   return (
                     <li key={p.id} className="pitem" data-open={open}>
                       <button
                         type="button"
                         className="prow"
                         aria-expanded={open}
-                        onClick={() => goToProject(i)}
+                        aria-haspopup={open && copy.more ? 'dialog' : undefined}
+                        // the open project's row opens its full write-up; any other row scrolls to its project
+                        onClick={() => (open && copy.more ? openDetail(p) : goToProject(i))}
                         onMouseEnter={() => setHoverProject(i)}
                         onMouseLeave={() => setHoverProject(null)}
                       >
                         <span className="mono prow__num">{pad2(i + 1)}</span>
                         <span className="prow__main">
-                          <span className="pname">{p.name}</span>
+                          <span className="pname">
+                            {p.icon && <img src={p.icon} alt="" className="picon" />}
+                            {p.name}
+                          </span>
                           <span className="mono prow__type" style={{ color: p.tone }}>
                             {t.types[p.kind]}
                           </span>
                         </span>
-                        <span className="pmeta mono">{p.stack.join(' · ')}</span>
+                        <span className="pmeta mono">{p.stack.slice(0, KEY_STACK).join(' · ')}</span>
                         <svg className="parrow" aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                           <path d="M12 5v14" />
                           <path d="M5 12h14" />
@@ -414,15 +480,27 @@ export default function Portfolio({ locale }: { locale: Locale }) {
                       </button>
                       <div className="ppanel" aria-hidden={!open} inert={!open}>
                         <div className="pclip">
-                          <div className="pinner">
+                          {/* a click anywhere on the open panel, outside its own controls, opens the full write-up;
+                              keyboard users reach it through the row and the "more details" button */}
+                          <div
+                            className="pinner"
+                            data-clickable={copy.more ? true : undefined}
+                            onClick={(e) => copy.more && !(e.target as Element).closest('button, a') && openDetail(p)}
+                          >
                             <div className="pinner__media">
-                              {p.image ? <img src={p.image} alt={copy.alt ?? p.name} className="shot" loading="lazy" /> : <Placeholder label={p.name} />}
+                              {p.screenshots ? (
+                                <Carousel project={p} locale={locale} t={t} onOpen={(n) => openZoom(p, n)} />
+                              ) : p.image ? (
+                                <img src={p.image} alt={copy.alt ?? p.name} className="shot" loading="lazy" />
+                              ) : (
+                                <Placeholder label={p.name} />
+                              )}
                             </div>
                             <div className="pinner__body">
                               <p className="pinner__desc">{copy.desc}</p>
-                              {copy.bullets.length > 0 && (
-                                <ul className="bullets">
-                                  {copy.bullets.map((b) => (
+                              {bullets.length > 0 && (
+                                <ul className={copy.bullets.length ? 'bullets' : 'bullets bullets--cols'}>
+                                  {bullets.map((b) => (
                                     <li key={b}>
                                       <span className="mono" style={{ color: TONES.api }}>
                                         →
@@ -433,13 +511,18 @@ export default function Portfolio({ locale }: { locale: Locale }) {
                                 </ul>
                               )}
                               <div className="tags mono">
-                                {p.stack.map((s) => (
+                                {p.stack.slice(0, KEY_STACK).map((s) => (
                                   <span key={s} className="tag">
                                     {s}
                                   </span>
                                 ))}
                               </div>
                               <div className="row">
+                                {copy.more && (
+                                  <button type="button" className="btn btn--ghost btn--sm" aria-haspopup="dialog" onClick={() => openDetail(p)}>
+                                    {t.moreDetails}
+                                  </button>
+                                )}
                                 {p.live && (
                                   <a href={p.live} target="_blank" rel="noopener" className="btn btn--ghost btn--sm">
                                     {t.live} ↗
@@ -461,9 +544,112 @@ export default function Portfolio({ locale }: { locale: Locale }) {
               </ol>
             </div>
 
+            {/* full project write-up; native modal dialog handles focus trap and Esc */}
+            <dialog
+              ref={detailRef}
+              className="detail"
+              aria-labelledby="detail-title"
+              onClose={() => setDetail(null)}
+              onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+            >
+              {detail && more && (
+                <div className="detail__inner">
+                  <header className="detail__head">
+                    <span className="mono prow__type" style={{ color: detail.tone }}>
+                      {t.types[detail.kind]}
+                    </span>
+                    <h3 id="detail-title" className="detail__title">
+                      {detail.icon && <img src={detail.icon} alt="" className="picon" />}
+                      {detail.name}
+                    </h3>
+                  </header>
+                  <p className="pinner__desc">{more.intro}</p>
+                  {detail.screenshots && (
+                    <div className="detail__shots">
+                      <Carousel project={detail} locale={locale} t={t} onOpen={(n) => openZoom(detail, n)} />
+                    </div>
+                  )}
+                  <h4 className="mono detail__heading">{more.heading}</h4>
+                  <ul className="bullets">
+                    {more.highlights.map(([label, text]) => (
+                      <li key={label}>
+                        <span className="mono" style={{ color: TONES.api }}>
+                          →
+                        </span>
+                        <span>
+                          <strong className="detail__label">{label}:</strong> {text}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="tags mono">
+                    {detail.stack.map((s) => (
+                      <span key={s} className="tag">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                  <form method="dialog" className="row">
+                    <button className="btn btn--ghost btn--sm">{t.close}</button>
+                  </form>
+                </div>
+              )}
+            </dialog>
+
+            {/* one screenshot enlarged; arrows step through the project's screenshots */}
+            <dialog
+              ref={zoomRef}
+              className="zoom"
+              aria-label={zoom?.project.name}
+              onClose={() => setZoom(null)}
+              onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') stepZoom(-1)
+                if (e.key === 'ArrowRight') stepZoom(1)
+              }}
+            >
+              {zoom && (
+                <>
+                  <img
+                    src={screenshotUrl(zoom.project, locale, zoom.project.screenshots![zoom.index])}
+                    alt={t.projects[zoom.project.id].shots?.[zoom.index] ?? ''}
+                    width={SHOT_SIZE.w}
+                    height={SHOT_SIZE.h}
+                    className="zoom__img"
+                  />
+                  <span className="mono zoom__count" aria-live="polite">
+                    {zoom.index + 1} / {zoom.project.screenshots!.length}
+                  </span>
+                  <button type="button" className="carousel__btn zoom__btn zoom__btn--prev" aria-label={t.prevShot} onClick={() => stepZoom(-1)}>
+                    ‹
+                  </button>
+                  <button type="button" className="carousel__btn zoom__btn zoom__btn--next" aria-label={t.nextShot} onClick={() => stepZoom(1)}>
+                    ›
+                  </button>
+                  <form method="dialog">
+                    <button className="carousel__btn zoom__close" aria-label={t.close}>
+                      ×
+                    </button>
+                  </form>
+                </>
+              )}
+            </dialog>
+
             {/* cursor-following preview: image + name */}
             <div ref={previewRef} className="preview" aria-hidden="true">
-              <div className="preview__media">{hp.image ? <img src={hp.image} alt="" className="shot" /> : <Placeholder label={hp.name} />}</div>
+              <div className="preview__media">
+                {hp.screenshots ? (
+                  <div className="preview__shots">
+                    {hp.screenshots.slice(0, 3).map((stem) => (
+                      <img key={stem} src={screenshotUrl(hp, locale, stem)} alt="" />
+                    ))}
+                  </div>
+                ) : hp.image ? (
+                  <img src={hp.image} alt="" className="shot" />
+                ) : (
+                  <Placeholder label={hp.name} />
+                )}
+              </div>
               <div className="preview__foot">
                 <span className="preview__titles">
                   <span className="preview__name">{hp.name}</span>

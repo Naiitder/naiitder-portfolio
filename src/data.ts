@@ -52,6 +52,7 @@ export const PROJECTS: Project[] = [
     name: 'Kontor',
     kind: 'fullstack',
     tone: TONES.api,
+    icon: `${import.meta.env.BASE_URL}images/kontor/logo.webp`,
     stack: ['Java', 'Spring Boot', 'PostgreSQL', 'React', 'TypeScript', 'Docker', 'OpenAPI', 'GitHub Actions'],
   },
   {

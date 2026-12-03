@@ -23,10 +23,10 @@ export interface Messages {
   workKicker: string
   workTitle: string
   workSub: string
-  types: { app3d: string; mobile: string; game: string }
+  types: { fullstack: string; mobile: string; game: string }
   live: string
   code: string
-  projects: Record<'carpentry' | 'aszen' | 'michi' | 'siege', ProjectCopy>
+  projects: Record<'kontor' | 'aszen' | 'michi' | 'siege', ProjectCopy>
   /** Button that opens a project's full write-up, and the dialog's close button. */
   moreDetails: string
   close: string
@@ -79,14 +79,26 @@ export const en: Messages = {
   workKicker: 'SELECTED WORK',
   workTitle: 'Projects',
   workSub: 'Products where I owned the stack — interface, business logic and integrations.',
-  types: { app3d: '3D WEB APP', mobile: 'MOBILE APP', game: 'GAME · SIDE PROJECT' },
+  types: { fullstack: 'FULL STACK WEB APP', mobile: 'MOBILE APP', game: 'GAME · SIDE PROJECT' },
   live: 'Live app',
   code: 'Source code',
   projects: {
-    carpentry: {
-      desc: 'Real-time 3D furniture configurator. Customers design their own furniture; the app embeds into online stores and sends orders straight to the factory.',
-      bullets: ['Embeddable into third-party online stores', 'Integration with factory production software', 'Real-time 3D rendering in the browser'],
-      alt: 'CarpentryProject furniture configurator',
+    kontor: {
+      desc: 'Two apps in one: a Java banking core with double-entry bookkeeping and a React analytics frontend. In progress.',
+      bullets: [],
+      more: {
+        intro:
+          'Kontor is two applications that work together. Kontor Core is a banking transaction system in Java with Spring Boot and PostgreSQL; Kontor Insights is a SaaS analytics frontend in TypeScript and React built on top of it. Work in progress.',
+        heading: 'Highlights',
+        highlights: [
+          ['Double-entry ledger', 'every operation is recorded as a debit and its matching credit.'],
+          ['Safe transfers', 'a transfer is never applied twice, and two transfers arriving at the same time cannot interfere with each other.'],
+          ['Tests and Docker', 'automated tests and containerised environments.'],
+          ['Documented API', 'REST API documented with OpenAPI.'],
+          ['Continuous integration', 'GitHub Actions pipeline.'],
+          ['Kontor Insights', 'SaaS analytics frontend in TypeScript and React.'],
+        ],
+      },
     },
     aszen: {
       desc: 'Offline-first training and nutrition app, live on the App Store and Google Play.',

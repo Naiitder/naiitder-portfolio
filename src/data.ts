@@ -48,13 +48,11 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    id: 'carpentry',
-    name: 'CarpentryProject',
-    kind: 'app3d',
-    tone: TONES.client,
-    stack: ['React', 'TypeScript', 'Babylon.js'],
-    image: `${import.meta.env.BASE_URL}images/carpentry-project-BG.png`,
-    live: 'https://ardis-wood3d.vercel.app/',
+    id: 'kontor',
+    name: 'Kontor',
+    kind: 'fullstack',
+    tone: TONES.api,
+    stack: ['Java', 'Spring Boot', 'PostgreSQL', 'React', 'TypeScript', 'Docker', 'OpenAPI', 'GitHub Actions'],
   },
   {
     id: 'aszen',

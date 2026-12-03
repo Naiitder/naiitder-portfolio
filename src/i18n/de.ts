@@ -23,14 +23,26 @@ export const de: Messages = {
   workKicker: 'AUSGEWÄHLTE ARBEITEN',
   workTitle: 'Projekte',
   workSub: 'Produkte, bei denen ich den ganzen Stack verantwortet habe — Oberfläche, Geschäftslogik und Integrationen.',
-  types: { app3d: '3D-WEB-APP', mobile: 'MOBILE APP', game: 'SPIEL · NEBENPROJEKT' },
+  types: { fullstack: 'FULL-STACK-WEB-APP', mobile: 'MOBILE APP', game: 'SPIEL · NEBENPROJEKT' },
   live: 'Live-App',
   code: 'Quellcode',
   projects: {
-    carpentry: {
-      desc: 'Echtzeit-3D-Möbelkonfigurator. Kunden gestalten ihre eigenen Möbel; die App lässt sich in Onlineshops einbetten und sendet Aufträge direkt an die Fabrik.',
-      bullets: ['Einbettbar in Onlineshops von Drittanbietern', 'Anbindung an die Produktionssoftware der Fabrik', 'Echtzeit-3D-Rendering im Browser'],
-      alt: 'CarpentryProject Möbelkonfigurator',
+    kontor: {
+      desc: 'Zwei Apps in einer: ein Banking-Core in Java mit doppelter Buchführung und ein Analytics-Frontend in React. In Entwicklung.',
+      bullets: [],
+      more: {
+        intro:
+          'Kontor besteht aus zwei Anwendungen, die zusammenarbeiten. Kontor Core ist ein Banking-Transaktionssystem in Java mit Spring Boot und PostgreSQL; Kontor Insights ist ein SaaS-Analytics-Frontend in TypeScript und React, das darauf aufbaut. In Entwicklung.',
+        heading: 'Schwerpunkte',
+        highlights: [
+          ['Doppelte Buchführung', 'jeder Vorgang wird mit Soll- und Habenbuchung erfasst.'],
+          ['Sichere Überweisungen', 'eine Überweisung wird nie doppelt ausgeführt, und zwei gleichzeitig eingehende Überweisungen kommen sich nicht in die Quere.'],
+          ['Tests und Docker', 'automatisierte Tests und containerisierte Umgebungen.'],
+          ['Dokumentierte API', 'REST-API, dokumentiert mit OpenAPI.'],
+          ['Continuous Integration', 'Pipeline mit GitHub Actions.'],
+          ['Kontor Insights', 'SaaS-Analytics-Frontend in TypeScript und React.'],
+        ],
+      },
     },
     aszen: {
       desc: 'Offline-first Trainings- und Ernährungs-App, live im App Store und bei Google Play.',

@@ -23,14 +23,26 @@ export const es: Messages = {
   workKicker: 'TRABAJOS DESTACADOS',
   workTitle: 'Proyectos',
   workSub: 'Productos en los que me encargué de todo el stack — interfaz, lógica de negocio e integraciones.',
-  types: { app3d: 'APP WEB 3D', mobile: 'APP MÓVIL', game: 'JUEGO · PROYECTO PERSONAL' },
+  types: { fullstack: 'APP WEB FULL STACK', mobile: 'APP MÓVIL', game: 'JUEGO · PROYECTO PERSONAL' },
   live: 'App en vivo',
   code: 'Código fuente',
   projects: {
-    carpentry: {
-      desc: 'Configurador de muebles 3D en tiempo real. Los clientes diseñan sus propios muebles; la app se integra en tiendas online y envía los pedidos directamente a fábrica.',
-      bullets: ['Integrable en tiendas online de terceros', 'Integración con el software de producción de la fábrica', 'Renderizado 3D en tiempo real en el navegador'],
-      alt: 'Configurador de muebles CarpentryProject',
+    kontor: {
+      desc: 'Dos apps en una: un core bancario en Java con contabilidad de doble entrada y un frontend de analítica en React. En desarrollo.',
+      bullets: [],
+      more: {
+        intro:
+          'Kontor son dos aplicaciones que funcionan juntas. Kontor Core es un sistema de transacciones bancarias en Java con Spring Boot y PostgreSQL; Kontor Insights es un frontend de analítica SaaS en TypeScript y React construido sobre él. En desarrollo.',
+        heading: 'Lo más interesante del proyecto',
+        highlights: [
+          ['Registro de doble entrada', 'cada operación se anota con su cargo y su abono.'],
+          ['Transferencias seguras', 'una transferencia nunca se aplica dos veces, y dos que llegan a la vez no se cruzan.'],
+          ['Tests y Docker', 'tests automatizados y entornos en contenedores.'],
+          ['API documentada', 'API REST documentada con OpenAPI.'],
+          ['Integración continua', 'pipeline en GitHub Actions.'],
+          ['Kontor Insights', 'frontend de analítica SaaS en TypeScript y React.'],
+        ],
+      },
     },
     aszen: {
       desc: 'App de entrenamiento y nutrición, offline-first, publicada en App Store y Google Play.',
